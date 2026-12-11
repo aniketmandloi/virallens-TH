@@ -1,0 +1,69 @@
+name: Spec
+description: A settled spec, ready to slice
+labels: ["astack:spec"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+    validations:
+      required: true
+  - type: textarea
+    id: users-and-outcome
+    attributes:
+      label: Users and outcome
+    validations:
+      required: true
+  - type: textarea
+    id: scope-in
+    attributes:
+      label: "Scope: in"
+    validations:
+      required: true
+  - type: textarea
+    id: scope-out
+    attributes:
+      label: "Scope: out"
+    validations:
+      required: true
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Decisions
+      description: Links to the decision tickets or grill outcome this rests on
+    validations:
+      required: false
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: Behaviour
+      description: User-visible behaviour, as testable statements
+    validations:
+      required: true
+  - type: textarea
+    id: technical-approach
+    attributes:
+      label: Technical approach
+      description: Modules, data model, interfaces, third-party services
+    validations:
+      required: true
+  - type: textarea
+    id: environments
+    attributes:
+      label: Environments
+      description: New config and secrets, migrations, rollout and rollback notes
+    validations:
+      required: false
+  - type: textarea
+    id: risks
+    attributes:
+      label: Risks
+    validations:
+      required: false
+  - type: textarea
+    id: open-questions
+    attributes:
+      label: Open questions
+      description: Must be empty before slicing
+    validations:
+      required: false
