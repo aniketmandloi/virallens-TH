@@ -1,0 +1,18 @@
+{
+  "name": "pdf-extraction",
+  "version": "1.0.0",
+  "description": "Throwaway spike for issue #7: PDF text extraction with page numbers",
+  "scripts": {
+    "bench": "bash bench.sh"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "pdf-parse": "^2.4.5",
+    "pdfjs-dist": "^6.5.438",
+    "unpdf": "^3.0.0"
+  },
+  "private": true
+}
