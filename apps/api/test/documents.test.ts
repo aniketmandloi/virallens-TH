@@ -7,6 +7,7 @@ import { openFile, readFile } from "../src/files.ts";
 import app from "../src/index.ts";
 import { DailyLimitError, embedTexts } from "../src/models.ts";
 import { signUp } from "./accounts.ts";
+import { readFixture } from "./fixtures.ts";
 import { listDocuments, processVersion, requestToken } from "./uploads.ts";
 
 vi.mock("../src/files.ts");
@@ -82,6 +83,21 @@ test("processing a version twice at once stores its chunks once", async () => {
   expect(await countChunks(versionId)).toBe(2);
 });
 
+test("a partly scanned PDF is Ready and lists the pages it can't search", async () => {
+  const { cookie } = await signUp();
+  const versionId = randomUUID();
+  vi.mocked(readFile).mockResolvedValue(
+    await readFixture("partly-scanned.pdf"),
+  );
+  await requestToken(cookie, { versionId, fileName: "warranty.pdf" });
+
+  await processVersion(cookie, versionId);
+
+  expect(await listDocuments(cookie)).toMatchObject([
+    { status: "ready", pageCount: 4, unsearchablePages: [2, 4] },
+  ]);
+});
+
 test.each([
   ["setup.exe", 100, "Only PDF, DOCX, TXT and Markdown files are supported."],
   ["large.md", 20 * megabyte + 1, "Files can be at most 20 MB."],
@@ -130,6 +146,15 @@ test.each([
     () => vi.mocked(readFile).mockResolvedValue(Buffer.from("MZ\0\0")),
     204,
     "Only PDF, DOCX, TXT and Markdown files are supported.",
+  ],
+  [
+    "a scanned PDF",
+    () =>
+      vi
+        .mocked(readFile)
+        .mockImplementation(() => readFixture("all-scanned.pdf")),
+    204,
+    "This PDF is scanned images with no text. Text recognition (OCR) isn't supported.",
   ],
   [
     "a used-up AI allowance",

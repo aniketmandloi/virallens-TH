@@ -4,6 +4,7 @@ import type { Citation } from "../src/citations.ts";
 import { pool } from "../src/database.ts";
 import { completeChat, DailyLimitError, embedTexts } from "../src/models.ts";
 import { signUp } from "./accounts.ts";
+import { readFixture } from "./fixtures.ts";
 import {
   addDocument,
   ask,
@@ -85,6 +86,41 @@ test("a partly covered question is answered, cited and saved", async () => {
   ]);
   const saved = await getThread(cookie, response.body.id);
   expect(saved.body).toEqual(response.body);
+});
+
+test("a number in a PDF's table is answered from its row and cited to its page", async () => {
+  const { cookie } = await signUp();
+  await addDocument(
+    cookie,
+    "tax-returns.pdf",
+    await readFixture("irs-tables.pdf"),
+  );
+  const row =
+    "Student loan interest deduction | 12,719 | 14,145 | 10,104 | 7,753 | -20.6 | -45.2";
+  vi.mocked(completeChat).mockImplementation(async (_model, messages) => {
+    const passages = messages.at(-1)?.content.split("</passage>") ?? [];
+    const index = passages.findIndex((passage) => passage.includes(row));
+    return `The student loan interest deduction was $7,753 million [${index + 1}].`;
+  });
+
+  const response = await ask(
+    cookie,
+    "What was the student loan interest deduction in 2020?",
+  );
+
+  expect(response.body.messages[1]).toMatchObject({
+    status: "answer",
+    text: "The student loan interest deduction was $7,753 million [1].",
+    citations: [
+      {
+        documentName: "tax-returns.pdf",
+        mimeType: "application/pdf",
+        pageIndex: 1,
+        pageLabel: "22",
+        text: expect.stringContaining(row),
+      },
+    ],
+  });
 });
 
 test("two passages that disagree are both cited", async () => {

@@ -1,5 +1,9 @@
 import { chunkSections } from "./chunking.ts";
-import { UnprocessableFileError } from "./extraction/section.ts";
+import { extractPdf } from "./extraction/pdf.ts";
+import {
+  UnprocessableFileError,
+  type Extraction,
+} from "./extraction/section.ts";
 import { extractText } from "./extraction/text.ts";
 import { deleteFiles, readFile } from "./files.ts";
 import { logger } from "./logging.ts";
@@ -14,6 +18,12 @@ const unexpectedFailureReason =
 
 type UploadedVersion = { documentName: string; blobPathname: string };
 
+// Goes by the file's contents, because its name can say anything.
+async function extractSections(file: Buffer): Promise<Extraction> {
+  const signature = file.subarray(0, 5).toString("latin1");
+  return signature === "%PDF-" ? extractPdf(file) : extractText(file);
+}
+
 async function storeVersion(
   userId: string,
   versionId: string,
@@ -25,7 +35,8 @@ async function storeVersion(
     throw new UnprocessableFileError(fileTooLargeMessage);
   }
 
-  const { sections, pageCount, unsearchablePages } = extractText(file);
+  const { sections, pageCount, unsearchablePages } =
+    await extractSections(file);
   const chunks = chunkSections(sections);
   const embeddings = await embedTexts(
     chunks.map(({ heading, text }) =>

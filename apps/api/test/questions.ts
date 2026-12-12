@@ -25,7 +25,7 @@ export function embedWords(text: string) {
 export async function addDocument(
   cookie: string | undefined,
   fileName: string,
-  contents: string,
+  contents: string | Buffer,
   documentId?: string,
 ) {
   const versionId = randomUUID();
