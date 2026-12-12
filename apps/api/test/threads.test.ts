@@ -4,7 +4,14 @@ import type { Citation } from "../src/citations.ts";
 import { pool } from "../src/database.ts";
 import { completeChat, DailyLimitError, embedTexts } from "../src/models.ts";
 import { signUp } from "./accounts.ts";
-import { addDocument, ask, embedWords, getThread } from "./questions.ts";
+import {
+  addDocument,
+  ask,
+  deleteThread,
+  embedWords,
+  getThread,
+  listThreads,
+} from "./questions.ts";
 
 vi.mock("../src/files.ts");
 vi.mock("../src/models.ts", async (importOriginal) => ({
@@ -174,6 +181,31 @@ test("a question in a saved thread is added after the earlier ones", async () =>
     ...thread.messages,
     ...response.body.messages,
   ]);
+});
+
+test("threads are listed newest first, and a deleted one is gone with its messages", async () => {
+  const { cookie } = await signUp();
+  const { body: older } = await ask(cookie, "older");
+  const { body: newer } = await ask(cookie, "newer");
+  expect((await listThreads(cookie)).body).toEqual({
+    threads: [
+      { id: newer.id, title: "newer" },
+      { id: older.id, title: "older" },
+    ],
+  });
+
+  expect((await deleteThread(cookie, newer.id)).status).toBe(204);
+
+  expect((await listThreads(cookie)).body.threads).toEqual([
+    { id: older.id, title: "older" },
+  ]);
+  expect((await getThread(cookie, newer.id)).status).toBe(404);
+  expect((await deleteThread(cookie, newer.id)).status).toBe(404);
+  const { rowCount } = await pool.query(
+    `SELECT 1 FROM "message" WHERE "thread_id" = $1`,
+    [newer.id],
+  );
+  expect(rowCount).toBe(0);
 });
 
 test("nothing is saved when the daily AI allowance is used up", async () => {

@@ -5,7 +5,14 @@ import { openFile } from "../src/files.ts";
 import app from "../src/index.ts";
 import { completeChat, embedTexts } from "../src/models.ts";
 import { signUp } from "./accounts.ts";
-import { addDocument, ask, embedWords, getThread } from "./questions.ts";
+import {
+  addDocument,
+  ask,
+  deleteThread,
+  embedWords,
+  getThread,
+  listThreads,
+} from "./questions.ts";
 import { listDocuments, processVersion, requestToken } from "./uploads.ts";
 
 vi.mock("../src/files.ts");
@@ -85,13 +92,16 @@ test("another user's chunks are never searched, sent to the model or cited", asy
   expect(JSON.stringify(refused.body)).not.toContain("secret.md");
 });
 
-test("another user's thread cannot be read or extended", async () => {
+test("another user's thread cannot be listed, read, extended or deleted", async () => {
   vi.mocked(embedTexts).mockImplementation(async (texts) =>
     texts.map(embedWords),
   );
   const { body: thread } = await ask(owner, "unrelated");
 
+  const listed = await listThreads(stranger);
+  expect(JSON.stringify(listed.body)).not.toContain(thread.id);
   expect((await getThread(stranger, thread.id)).status).toBe(404);
+  expect((await deleteThread(stranger, thread.id)).status).toBe(404);
   expect((await ask(stranger, "unrelated", thread.id)).status).toBe(404);
   expect((await getThread(owner, thread.id)).body).toEqual(thread);
 });

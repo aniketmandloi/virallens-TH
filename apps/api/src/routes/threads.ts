@@ -2,9 +2,11 @@ import { Router, type RequestHandler } from "express";
 import { answerQuestion } from "../answering.ts";
 import {
   createThread,
+  deleteThread,
   extendThread,
   findThread,
   listMessages,
+  listThreads,
 } from "../store/threads.ts";
 import { requireUuid } from "./uuid.ts";
 
@@ -30,6 +32,10 @@ const requireQuestion: RequestHandler = (req, res, next) => {
   next();
 };
 
+threads.get("/", async (_req, res) => {
+  res.json({ threads: await listThreads(res.locals.userId) });
+});
+
 threads.post("/", requireQuestion, async (_req, res) => {
   const { userId, question } = res.locals;
   const reply = await answerQuestion(userId, question);
@@ -44,6 +50,14 @@ threads.get("/:id", async (req, res) => {
     return;
   }
   res.json({ ...thread, messages: await listMessages(userId, thread.id) });
+});
+
+threads.delete("/:id", async (req, res) => {
+  if (!(await deleteThread(res.locals.userId, req.params.id))) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  res.status(204).end();
 });
 
 threads.post("/:id/messages", requireQuestion, async (req, res) => {
