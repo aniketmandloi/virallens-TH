@@ -1,11 +1,8 @@
-import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
+import { chunkSections } from "../src/chunking.ts";
 import { extractPdf } from "../src/extraction/pdf.ts";
 import { UnprocessableFileError } from "../src/extraction/section.ts";
-
-function readFixture(name: string) {
-  return readFile(new URL(`fixtures/${name}`, import.meta.url));
-}
+import { readFixture } from "./fixtures.ts";
 
 test("each page of a report becomes a section with its printed page number", async () => {
   const { sections, pageCount, unsearchablePages } = await extractPdf(
@@ -15,15 +12,26 @@ test("each page of a report becomes a section with its printed page number", asy
   expect(pageCount).toBe(2);
   expect(unsearchablePages).toEqual([]);
   expect(
-    sections.map(({ pageIndex, pageLabel, heading }) => ({
-      pageIndex,
-      pageLabel,
-      heading,
-    })),
+    sections.map(({ pageIndex, pageLabel }) => ({ pageIndex, pageLabel })),
   ).toEqual([
-    { pageIndex: 1, pageLabel: "22", heading: null },
-    { pageIndex: 2, pageLabel: "50", heading: null },
+    { pageIndex: 1, pageLabel: "22" },
+    { pageIndex: 2, pageLabel: "50" },
   ]);
+});
+
+test("every passage of a page carries its table titles and units", async () => {
+  const { sections } = await extractPdf(await readFixture("irs-tables.pdf"));
+
+  const totals = chunkSections(sections).find(({ text }) =>
+    text.includes("All returns, total"),
+  );
+  expect(totals).toMatchObject({
+    pageIndex: 2,
+    heading:
+      "Table 1.2. All Returns: Adjusted Gross Income, Deductions, and Tax Items, by Size of Adjusted Gross Income and by Filing Status, Tax Year 2020; (All figures are estimates based on samples—money amounts are in thousands of dollars)",
+  });
+  expect(totals?.text).not.toContain("in thousands");
+  expect(sections[0].heading).not.toContain("Table 2.1 presents");
 });
 
 test("a table row stays on one line with its cells separated", async () => {
