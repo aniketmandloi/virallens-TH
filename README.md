@@ -106,11 +106,11 @@ It has a limit. A valid citation shows which passage the model saw. Open the sou
 
 ## Tests
 
-| Where                        | What runs                                                                                                                              |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Every pull request           | Formatting, lint, types, unused code, the build, the api tests on a real Postgres with a stubbed model, and browser tests (Playwright) |
-| Every deploy                 | A check that the live site runs the new commit, then the smoke and sign-in browser tests against it                                    |
-| By hand, with the real model | The threshold and the table questions above                                                                                            |
+| Where                                | What runs                                                                                                                              |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Every pull request                   | Formatting, lint, types, unused code, the build, the api tests on a real Postgres with a stubbed model, and browser tests (Playwright) |
+| Every deploy                         | A check that the live site runs the new commit, then the smoke and sign-in browser tests against it                                    |
+| Sample documents with the real model | The retrieval threshold, the IRS table questions and the PDF checks below                                                              |
 
 The browser tests on pull requests use stand-ins for the model and the file store. The real model would use up the daily allowance and could reply differently each time, and CI holds no file store token. So the automated tests exercise the app's handling of model replies. The real-model checks above measure answer quality on the sample questions.
 
@@ -121,6 +121,13 @@ pnpm typecheck
 ```
 
 `pnpm test` creates a throwaway database on the server in `DATABASE_URL` and drops it afterwards. The database role needs permission to create that database and enable pgvector.
+
+### Deployed PDF checks
+
+The [development checks for commit `9fcd930`](https://github.com/aniketmandloi/virallens-TH/pull/45#issuecomment-7650420292) covered one IRS figure and one upload:
+
+- The real model returned the correct 2020 student loan interest deduction with its scale. The citation identified PDF page 1, which is printed as page 22.
+- A 400-page text PDF reached Ready in 6.207 seconds from the start of upload, including status polling. The API logged 4.813 seconds of ingestion at 83.1 pages per second. Each page contained one short inventory line. Dense reports and PDF rendering in a browser still need a hands-on check.
 
 ## AI setup
 
