@@ -1,5 +1,6 @@
 import type { ChatMessage } from "./models.ts";
 import type { Passage } from "./store/chunks.ts";
+import type { Message } from "./store/threads.ts";
 
 const rules = `You answer questions about the user's documents, using only the numbered passages in the user's message.
 
@@ -41,6 +42,36 @@ export function buildAnswerPrompt(
     {
       role: "user",
       content: `${passages.map(quote).join("\n\n")}\n\nQuestion: ${question}`,
+    },
+  ];
+}
+
+const rewriteRules = `Rewrite the last question so that it makes sense without the conversation. Replace words such as "it", "that" or "the year before" with what they mean in the conversation. If the question already makes sense on its own, repeat it unchanged. Never answer the question. Reply with the question only.
+
+Example:
+Conversation:
+User: What was the revenue in 2023?
+Assistant: Revenue was $4 million in 2023.
+
+Last question: and the year before?
+Reply: What was the revenue in 2022?`;
+
+export function buildRewritePrompt(
+  question: string,
+  earlierMessages: Message[],
+): ChatMessage[] {
+  const conversation = earlierMessages
+    .map(({ role, text }) =>
+      role === "user"
+        ? `User: ${text}`
+        : `Assistant: ${text.replace(/\s*\[\d+\]/g, "")}`,
+    )
+    .join("\n");
+  return [
+    { role: "system", content: rewriteRules },
+    {
+      role: "user",
+      content: `Conversation:\n${conversation}\n\nLast question: ${question}`,
     },
   ];
 }

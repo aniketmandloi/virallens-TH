@@ -8,7 +8,7 @@ export type Reply = {
   citations: Citation[];
 };
 
-type Message = {
+export type Message = {
   id: string;
   role: "user" | "assistant";
   text: string;

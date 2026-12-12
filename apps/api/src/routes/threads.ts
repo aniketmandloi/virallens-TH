@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from "express";
-import { answerQuestion } from "../answering.ts";
+import { answerQuestion, maxQuestionLength } from "../answering.ts";
 import {
   createThread,
   deleteThread,
@@ -9,8 +9,6 @@ import {
   listThreads,
 } from "../store/threads.ts";
 import { requireUuid } from "./uuid.ts";
-
-const maxQuestionLength = 2000;
 
 export const threads = Router();
 
@@ -38,7 +36,7 @@ threads.get("/", async (_req, res) => {
 
 threads.post("/", requireQuestion, async (_req, res) => {
   const { userId, question } = res.locals;
-  const reply = await answerQuestion(userId, question);
+  const reply = await answerQuestion(userId, question, []);
   res.status(201).json(await createThread(userId, question, reply));
 });
 
@@ -69,7 +67,11 @@ threads.post("/:id/messages", requireQuestion, async (req, res) => {
       userId,
       thread.id,
       question,
-      await answerQuestion(userId, question),
+      await answerQuestion(
+        userId,
+        question,
+        await listMessages(userId, thread.id),
+      ),
     ));
   if (!messages) {
     res.status(404).json({ error: "Not found" });
