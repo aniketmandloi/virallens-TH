@@ -36,7 +36,7 @@ export type DocumentSummary = VersionState & {
 
 export const statusBadges = {
   processing: <Badge variant="secondary">Processing</Badge>,
-  ready: <Badge>Ready</Badge>,
+  ready: <Badge variant="accent">Ready</Badge>,
   failed: <Badge variant="destructive">Failed</Badge>,
 };
 
@@ -196,10 +196,10 @@ export function DocumentLibrary() {
 
   return (
     <>
-      <div className="flex items-start justify-between gap-6">
-        <div className="flex flex-col gap-1">
+      <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-3">
           <h1>Documents</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-muted-foreground">
             PDF, DOCX, TXT or Markdown files, up to 20 MB each and 100 MB in
             total.
           </p>
@@ -245,87 +245,95 @@ export function DocumentLibrary() {
       )}
 
       {!documents && !loadFailed && (
-        <p className="text-sm text-muted-foreground">Loading documents…</p>
+        <p className="rounded-2xl border bg-card p-6 text-muted-foreground shadow-window">
+          Loading documents…
+        </p>
       )}
       {documents?.length === 0 && (
-        <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed p-12 text-center">
-          <p className="font-medium">No documents yet</p>
-          <p className="text-sm text-muted-foreground">
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-input bg-card px-6 py-16 text-center">
+          <p className="text-xl font-semibold tracking-tight">
+            No documents yet
+          </p>
+          <p className="text-muted-foreground">
             Upload a file to start asking questions about it.
           </p>
         </div>
       )}
       {documents && documents.length > 0 && (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-full">Name</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Version</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {documents.map((document) => (
-              <TableRow key={document.id}>
-                <TableCell className="whitespace-normal">
-                  <Link
-                    href={`/documents/${document.id}`}
-                    className="font-medium break-all underline-offset-4 hover:underline"
-                  >
-                    {document.name}
-                  </Link>
-                  {document.failureReason && (
-                    <p className="text-destructive">{document.failureReason}</p>
-                  )}
-                  {document.newVersion && (
-                    <NewVersionNote
-                      currentVersion={document.version}
-                      newVersion={document.newVersion}
-                    />
-                  )}
-                  {document.unsearchablePages.length > 0 && (
-                    <p className="text-muted-foreground">
-                      {describeUnsearchablePages(document.unsearchablePages)}
-                    </p>
-                  )}
-                </TableCell>
-                <TableCell>
-                  {statusBadges[document.status]}
-                  {document.pageCount && (
-                    <span className="ml-2 text-muted-foreground">
-                      {document.pageCount}{" "}
-                      {document.pageCount === 1 ? "page" : "pages"}
-                    </span>
-                  )}
-                </TableCell>
-                <TableCell className="text-muted-foreground">
-                  {describeVersion(document)}
-                </TableCell>
-                <TableCell>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={isUploading}
-                      onClick={() => chooseFile(document.id)}
-                    >
-                      Upload new version
-                    </Button>
-                    <DeleteDocumentDialog
-                      document={document}
-                      onDeleted={async () =>
-                        showDocuments(await fetchDocuments())
-                      }
-                    />
-                  </div>
-                </TableCell>
+        <div className="overflow-hidden rounded-2xl border bg-card shadow-window">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-full">Name</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead>Version</TableHead>
+                <TableHead>
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {documents.map((document) => (
+                <TableRow key={document.id}>
+                  <TableCell className="min-w-56 whitespace-normal">
+                    <Link
+                      href={`/documents/${document.id}`}
+                      className="text-base font-semibold break-all underline-offset-4 hover:underline"
+                    >
+                      {document.name}
+                    </Link>
+                    {document.failureReason && (
+                      <p className="text-destructive">
+                        {document.failureReason}
+                      </p>
+                    )}
+                    {document.newVersion && (
+                      <NewVersionNote
+                        currentVersion={document.version}
+                        newVersion={document.newVersion}
+                      />
+                    )}
+                    {document.unsearchablePages.length > 0 && (
+                      <p className="text-muted-foreground">
+                        {describeUnsearchablePages(document.unsearchablePages)}
+                      </p>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {statusBadges[document.status]}
+                    {document.pageCount && (
+                      <span className="ml-2 text-muted-foreground">
+                        {document.pageCount}{" "}
+                        {document.pageCount === 1 ? "page" : "pages"}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {describeVersion(document)}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex gap-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={isUploading}
+                        onClick={() => chooseFile(document.id)}
+                      >
+                        Upload new version
+                      </Button>
+                      <DeleteDocumentDialog
+                        document={document}
+                        onDeleted={async () =>
+                          showDocuments(await fetchDocuments())
+                        }
+                      />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       )}
     </>
   );

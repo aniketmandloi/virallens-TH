@@ -12,7 +12,7 @@ import {
   type DocumentSummary,
 } from "@/components/document-library";
 import { CitedText, SourceCard, type Citation } from "@/components/reply";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 type OverviewCitation = Omit<Citation, "replacedBy">;
 
@@ -133,13 +133,15 @@ function SuggestedQuestions({
   }
 
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-medium">Suggested questions</h2>
+    <section className="flex flex-col gap-3 rounded-2xl border bg-card p-6 shadow-window lg:w-80 lg:shrink-0">
+      <h2 className="mb-1 text-xl font-semibold tracking-tight">
+        Suggested questions
+      </h2>
       {questions.map((question) => (
         <Button
           key={question}
           variant="outline"
-          className="h-auto justify-start px-4 py-3 text-left whitespace-normal"
+          className="h-auto justify-start rounded-xl px-4 py-3 text-left font-medium whitespace-normal"
           disabled={isAsking}
           onClick={() => void ask(question)}
         >
@@ -190,40 +192,47 @@ export function DocumentDetails({ documentId }: { documentId: string }) {
   }, [isChanging, documentId, showDocument]);
 
   const errorMessage = error && (
-    <p role="alert" className="text-destructive">
+    <p
+      role="alert"
+      className="rounded-2xl border bg-card p-6 text-destructive shadow-window"
+    >
       {error}
     </p>
   );
   if (!document) {
     return (
-      errorMessage || <p className="text-muted-foreground">Loading document…</p>
+      errorMessage || (
+        <p className="rounded-2xl border bg-card p-6 text-muted-foreground shadow-window">
+          Loading document…
+        </p>
+      )
     );
   }
 
   return (
     <>
       {errorMessage}
-      <header className="flex flex-col gap-3">
+      <header className="flex flex-col gap-4">
         <Link
           href="/documents"
-          className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+          className="self-start text-sm text-muted-foreground underline-offset-4 hover:underline"
         >
           ← All documents
         </Link>
-        <div className="flex items-start justify-between gap-6">
+        <div className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between sm:gap-6">
           <h1 className="text-3xl break-all sm:text-4xl">{document.name}</h1>
           {document.status === "ready" && (
             <a
               href={`/api/documents/${document.id}/versions/${document.versionId}/file`}
               target="_blank"
               rel="noreferrer"
-              className="shrink-0 pt-1 text-sm font-medium underline underline-offset-4"
+              className={buttonVariants({ variant: "outline" })}
             >
               Open file
             </a>
           )}
         </div>
-        <div className="flex items-center gap-3 text-sm text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           {statusBadges[document.status]}
           <span>{describeVersion(document)}</span>
           {document.pageCount && (
@@ -250,31 +259,33 @@ export function DocumentDetails({ documentId }: { documentId: string }) {
         </div>
       </header>
 
-      {document.status === "ready" && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-medium">Overview</h2>
-          {document.overview ? (
-            <Overview
-              text={document.overview}
-              citations={document.overviewCitations ?? []}
-            />
-          ) : (
-            <MissingOverview
-              versionId={document.versionId}
-              failureReason={document.overviewFailureReason}
-              onRetried={async () =>
-                showDocument(await fetchDocument(documentId))
-              }
-            />
-          )}
-        </section>
-      )}
-      {document.suggestedQuestions && (
-        <SuggestedQuestions
-          documentId={document.id}
-          questions={document.suggestedQuestions}
-        />
-      )}
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        {document.status === "ready" && (
+          <section className="flex min-w-0 flex-col gap-4 rounded-2xl border bg-card p-6 shadow-window lg:flex-1">
+            <h2 className="text-xl font-semibold tracking-tight">Overview</h2>
+            {document.overview ? (
+              <Overview
+                text={document.overview}
+                citations={document.overviewCitations ?? []}
+              />
+            ) : (
+              <MissingOverview
+                versionId={document.versionId}
+                failureReason={document.overviewFailureReason}
+                onRetried={async () =>
+                  showDocument(await fetchDocument(documentId))
+                }
+              />
+            )}
+          </section>
+        )}
+        {document.suggestedQuestions && (
+          <SuggestedQuestions
+            documentId={document.id}
+            questions={document.suggestedQuestions}
+          />
+        )}
+      </div>
     </>
   );
 }
