@@ -16,6 +16,15 @@ import {
 
 const maxPages = 500;
 const minPageCharacters = 20;
+const maxHeadingCharacters = 300;
+
+// "(in thousands)", "Millions of dollars", "($ millions)", "$'000", "except per share data", "Percent of sales".
+const unitPattern =
+  /\bin\b[^.|]{0,20}\b(?:thousands|millions|billions|lakhs|crores)\b|\b(?:thousands|millions|billions) of (?:[\w.]+ )?(?:dollars|euros|pounds)\b|[($€£][^)|]{0,12}\b(?:thousands|millions|billions)\b|(?:[$€£]|['’])000s?\b|\b000s\b|\bexcept (?:for )?(?:per[- ])?share\b|^\W*(?:as a )?percent(?:age)? of\b/i;
+
+// "Table 1.2. All Returns" and "NOTE 5 Leases", but not the sentence "Table 1.2 shows".
+const titlePattern =
+  /^(?:Table|TABLE|Figure|FIGURE|Exhibit|EXHIBIT|Schedule|SCHEDULE|Note|NOTE) (?:[A-Z]?-?\d[\w-]*(?:\.\w+)*|[IVX]+|[A-Z])(?:[.:]?$|[.:]? [^a-z])/;
 
 const imageOperators = new Set([
   OPS.paintImageXObject,
@@ -84,6 +93,26 @@ function joinLines(items: PositionedText[]) {
     .join("\n");
 }
 
+// The page's table titles and units, which every passage cut from the page needs: a figure without
+// its "in thousands" is wrong.
+function findHeading(text: string) {
+  const lines = [...new Set(text.split("\n"))].filter(
+    ({ length }) => length <= maxHeadingCharacters,
+  );
+  const unitLines = lines.filter((line) => unitPattern.test(line));
+  const titles = lines.filter((line) => titlePattern.test(line));
+
+  const separator = "; ";
+  const kept = new Set<string>();
+  let remaining = maxHeadingCharacters;
+  for (const line of new Set([...unitLines, ...titles])) {
+    if (line.length > remaining) continue;
+    kept.add(line);
+    remaining -= line.length + separator.length;
+  }
+  return lines.filter((line) => kept.has(line)).join(separator) || null;
+}
+
 async function isScanned(page: PDFPageProxy, text: string) {
   if (text.replace(/\s/g, "").length >= minPageCharacters) return false;
   const { fnArray } = await page.getOperatorList();
@@ -122,7 +151,8 @@ export async function extractPdf(file: Buffer): Promise<Extraction> {
         unsearchablePages.push(pageIndex);
       } else if (text) {
         const pageLabel = pageLabels?.[pageIndex - 1] || null;
-        sections.push({ pageIndex, pageLabel, heading: null, text });
+        const heading = findHeading(text);
+        sections.push({ pageIndex, pageLabel, heading, text });
       }
       page.cleanup();
     }
