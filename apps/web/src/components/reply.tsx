@@ -11,9 +11,12 @@ import {
 type Citation = {
   marker: number;
   chunkId: string;
-  documentName: string;
+  documentId: string;
+  versionId: string;
   version: number;
   replacedBy: number | null;
+  documentName: string;
+  mimeType: string;
   pageIndex: number | null;
   pageLabel: string | null;
   heading: string | null;
@@ -36,6 +39,10 @@ function describePage({ pageIndex, pageLabel }: Citation) {
     : `Page ${pageIndex}`;
 }
 
+const cardStyle =
+  "flex scroll-my-32 flex-col gap-2 rounded-xl border bg-card p-4 text-left text-sm transition-colors outline-none hover:bg-muted/50 focus:border-ring focus:ring-3 focus:ring-ring/50";
+
+// A current PDF opens at the cited page. Other citations open the saved text.
 function SourceCard({
   citation,
   id,
@@ -48,26 +55,46 @@ function SourceCard({
   const origin = [`Version ${citation.version}`, describePage(citation)]
     .filter(Boolean)
     .join(" · ");
+  const summary = (
+    <>
+      <span className="flex items-start gap-2">
+        {isCited && <Badge variant="secondary">{citation.marker}</Badge>}
+        <span className="font-medium break-all">{citation.documentName}</span>
+      </span>
+      <span className="text-xs text-muted-foreground">{origin}</span>
+      {citation.replacedBy && (
+        <span className="text-xs font-medium">
+          From version {citation.version}, since replaced by version{" "}
+          {citation.replacedBy}. Ask again for a current answer.
+        </span>
+      )}
+      <span className="line-clamp-6 break-words whitespace-pre-line text-muted-foreground">
+        {citation.snippet}
+      </span>
+    </>
+  );
+
+  if (
+    citation.mimeType === "application/pdf" &&
+    citation.pageIndex &&
+    citation.replacedBy === null
+  ) {
+    return (
+      <a
+        id={id}
+        href={`/api/documents/${citation.documentId}/versions/${citation.versionId}/file#page=${citation.pageIndex}`}
+        target="_blank"
+        rel="noreferrer"
+        className={cardStyle}
+      >
+        {summary}
+      </a>
+    );
+  }
   return (
     <Sheet>
-      <SheetTrigger
-        id={id}
-        className="flex scroll-my-32 flex-col gap-2 rounded-xl border bg-card p-4 text-left text-sm transition-colors outline-none hover:bg-muted/50 focus:border-ring focus:ring-3 focus:ring-ring/50"
-      >
-        <span className="flex items-start gap-2">
-          {isCited && <Badge variant="secondary">{citation.marker}</Badge>}
-          <span className="font-medium break-all">{citation.documentName}</span>
-        </span>
-        <span className="text-xs text-muted-foreground">{origin}</span>
-        {citation.replacedBy && (
-          <span className="text-xs font-medium">
-            From version {citation.version}, since replaced by version{" "}
-            {citation.replacedBy}. Ask again for a current answer.
-          </span>
-        )}
-        <span className="line-clamp-6 break-words whitespace-pre-line text-muted-foreground">
-          {citation.snippet}
-        </span>
+      <SheetTrigger id={id} className={cardStyle}>
+        {summary}
       </SheetTrigger>
       <SheetContent>
         <SheetHeader className="pr-20">
