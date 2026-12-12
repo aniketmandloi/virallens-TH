@@ -13,7 +13,9 @@
     "node": "24.x"
   },
   "dependencies": {
+    "better-auth": "1.7.30",
     "express": "5.3.0",
+    "pg": "8.23.1",
     "pino": "10.4.0"
   },
   "devDependencies": {
@@ -22,7 +24,6 @@
     "@types/pg": "8.23.1",
     "@types/supertest": "^7.2.1",
     "node-pg-migrate": "9.0.1",
-    "pg": "8.23.1",
     "supertest": "7.3.2",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

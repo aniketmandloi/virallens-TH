@@ -1,7 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import pino from "pino";
 
-const logger = pino(
+export const logger = pino(
   { base: { environment: process.env.APP_ENV } },
   process.stdout,
 );
