@@ -40,7 +40,7 @@ function describePage({ pageIndex, pageLabel }: Citation) {
 }
 
 const cardStyle =
-  "flex scroll-my-32 flex-col gap-2 rounded-xl border bg-card p-4 text-left text-sm transition-colors outline-none hover:bg-muted/50 focus:border-ring focus:ring-3 focus:ring-ring/50";
+  "flex scroll-my-40 flex-col gap-2 rounded-xl border bg-card p-4 text-left text-sm transition-colors outline-none hover:bg-muted/50 focus:border-ring focus:ring-1 focus:ring-ring";
 
 // A current PDF opens at the cited page. Other citations open the saved text.
 export function SourceCard({
@@ -58,8 +58,8 @@ export function SourceCard({
   const summary = (
     <>
       <span className="flex items-start gap-2">
-        {isCited && <Badge variant="secondary">{citation.marker}</Badge>}
-        <span className="font-medium break-all">{citation.documentName}</span>
+        {isCited && <Badge variant="accent">{citation.marker}</Badge>}
+        <span className="font-semibold break-all">{citation.documentName}</span>
       </span>
       <span className="text-xs text-muted-foreground">{origin}</span>
       {citation.replacedBy && (
@@ -102,13 +102,13 @@ export function SourceCard({
         {summary}
       </SheetTrigger>
       <SheetContent>
-        <SheetHeader className="pr-20">
+        <SheetHeader className="pr-24">
           <SheetTitle className="break-all">{citation.documentName}</SheetTitle>
           <SheetDescription>{origin}</SheetDescription>
         </SheetHeader>
-        <div className="flex flex-col gap-2 overflow-y-auto px-4 pb-6 leading-relaxed">
+        <div className="flex flex-col gap-2 overflow-y-auto px-6 pb-8 text-base leading-[1.7]">
           {citation.heading && (
-            <p className="font-medium">{citation.heading}</p>
+            <p className="font-semibold">{citation.heading}</p>
           )}
           <p className="break-words whitespace-pre-wrap">{citation.text}</p>
         </div>
@@ -133,7 +133,7 @@ export function CitedText({
         key={index}
         type="button"
         aria-label={`Source ${part}`}
-        className="mx-0.5 cursor-pointer rounded bg-muted px-1 text-xs font-medium hover:bg-primary hover:text-primary-foreground"
+        className="mx-0.5 cursor-pointer rounded-sm bg-accent px-1.5 text-xs font-semibold text-accent-foreground transition-colors hover:bg-primary hover:text-primary-foreground"
         onClick={() => {
           const card = document.getElementById(toCardId(part));
           card?.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -152,9 +152,9 @@ export function Reply({ message }: { message: Message }) {
   const toCardId = (marker: number | string) => `${id}-source-${marker}`;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {isAnswer ? (
-        <p className="leading-7 break-words whitespace-pre-line">
+        <p className="leading-[1.7] break-words whitespace-pre-line">
           <CitedText text={text} toCardId={toCardId} />
         </p>
       ) : (
@@ -165,8 +165,8 @@ export function Reply({ message }: { message: Message }) {
         </p>
       )}
       {status !== "removed" && citations.length > 0 && (
-        <section className="flex flex-col gap-2">
-          <h2 className="text-sm text-muted-foreground">
+        <section className="flex flex-col gap-3">
+          <h2 className="text-sm font-semibold text-muted-foreground">
             {isAnswer
               ? "Sources"
               : "Closest passages we checked. These are not an answer."}
