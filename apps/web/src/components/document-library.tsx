@@ -198,7 +198,7 @@ export function DocumentLibrary() {
     <>
       <div className="flex items-start justify-between gap-6">
         <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">Documents</h1>
+          <h1>Documents</h1>
           <p className="text-sm text-muted-foreground">
             PDF, DOCX, TXT or Markdown files, up to 20 MB each and 100 MB in
             total.

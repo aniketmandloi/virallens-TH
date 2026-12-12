@@ -211,7 +211,7 @@ export function DocumentDetails({ documentId }: { documentId: string }) {
           ← All documents
         </Link>
         <div className="flex items-start justify-between gap-6">
-          <h1 className="text-2xl font-semibold break-all">{document.name}</h1>
+          <h1 className="text-3xl break-all sm:text-4xl">{document.name}</h1>
           {document.status === "ready" && (
             <a
               href={`/api/documents/${document.id}/versions/${document.versionId}/file`}

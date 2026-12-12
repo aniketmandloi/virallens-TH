@@ -7,9 +7,7 @@ import { Chat } from "@/components/chat";
 import { DocumentFilter } from "@/components/document-filter";
 import { fetchDocuments } from "@/components/document-library";
 
-const heading = (
-  <h1 className="text-2xl font-semibold">Chat with your documents</h1>
-);
+const heading = <h1>Chat with your documents</h1>;
 
 export function NewChat({
   preselectedDocumentId,

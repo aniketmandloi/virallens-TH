@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Settings" };
 export default function Settings() {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">Settings</h1>
+      <h1>Settings</h1>
       <Card>
         <CardHeader>
           <CardTitle>
