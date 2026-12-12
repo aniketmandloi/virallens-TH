@@ -1,10 +1,12 @@
 import { pipeline } from "node:stream/promises";
 import { Router } from "express";
-import { openFile } from "../files.ts";
+import { deleteFiles, openFile } from "../files.ts";
 import { ingestVersion } from "../ingestion.ts";
 import {
+  deleteDocument,
   findFile,
   findProcessingVersion,
+  listDocumentBlobPathnames,
   listDocuments,
 } from "../store/documents.ts";
 import { requireUuid } from "./uuid.ts";
@@ -16,6 +18,20 @@ documents.param("versionId", requireUuid);
 
 documents.get("/", async (_req, res) => {
   res.json({ documents: await listDocuments(res.locals.userId) });
+});
+
+documents.delete("/:id", async (req, res) => {
+  const { userId } = res.locals;
+  const { id } = req.params;
+  const blobPathnames = await listDocumentBlobPathnames(userId, id);
+  if (blobPathnames.length === 0) {
+    res.status(404).json({ error: "Not found" });
+    return;
+  }
+  // The files go first: once the rows are gone, nothing says which files are left.
+  await deleteFiles(blobPathnames);
+  await deleteDocument(userId, id);
+  res.status(204).end();
 });
 
 // Answers 204 once processing has ended. The document list says whether it worked.

@@ -21,7 +21,8 @@ export type Message = {
 const messageColumns = `"id", "role", "text", "status", "citations", "created_at" AS "createdAt"`;
 
 // Stores both messages, or neither, in the thread that `target` creates or selects. Its
-// parameters are $1 to $3, then `targetValues` from $7.
+// parameters are $1 to $3, then `targetValues` from $8. A reply that cites a document deleted
+// while it was being written is stored as removed.
 async function saveTurn(
   target: string,
   userId: string,
@@ -31,12 +32,22 @@ async function saveTurn(
   ...targetValues: DocumentFilter[]
 ) {
   const { rows } = await pool.query<Message>(
-    `WITH "target" AS (${target})
+    `WITH "target" AS (${target}),
+     "cited" AS (
+       SELECT "id" FROM "document"
+       WHERE "user_id" = $1 AND "id" = ANY ($7::uuid[]) FOR KEY SHARE
+     ),
+     "reply" AS (
+       SELECT count(*) = cardinality($7::uuid[]) AS "isKept" FROM "cited"
+     )
      INSERT INTO "message" ("thread_id", "user_id", "role", "text", "status", "citations")
      SELECT "target"."id", $1, m."role", m."text", m."status", m."citations"
-     FROM "target", (VALUES
+     FROM "target", "reply", LATERAL (VALUES
        (1, 'user', $3, NULL, '[]'::jsonb),
-       (2, 'assistant', $4, $5, $6::jsonb)
+       (2, 'assistant',
+         CASE WHEN "isKept" THEN $4 ELSE '' END,
+         CASE WHEN "isKept" THEN $5 ELSE 'removed' END,
+         CASE WHEN "isKept" THEN $6::jsonb ELSE '[]' END)
      ) AS m ("order", "role", "text", "status", "citations")
      ORDER BY m."order"
      RETURNING ${messageColumns}`,
@@ -47,6 +58,7 @@ async function saveTurn(
       reply.text,
       reply.status,
       JSON.stringify(reply.citations),
+      [...new Set(reply.citations.map(({ documentId }) => documentId))],
       ...targetValues,
     ],
   );
@@ -62,7 +74,7 @@ export async function createThread(
   const id = randomUUID();
   const messages = await saveTurn(
     `INSERT INTO "thread" ("id", "user_id", "title", "document_filter")
-     VALUES ($2, $1, $3, $7) RETURNING "id"`,
+     VALUES ($2, $1, $3, $8) RETURNING "id"`,
     userId,
     id,
     question,

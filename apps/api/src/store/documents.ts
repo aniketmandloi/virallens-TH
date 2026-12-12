@@ -1,4 +1,4 @@
-import { pool } from "../database.ts";
+import { inTransaction, pool } from "../database.ts";
 import { insertChunks, type EmbeddedChunk } from "./chunks.ts";
 
 export async function getStoredBytes(userId: string) {
@@ -38,6 +38,11 @@ export async function createDocument(
   );
 }
 
+// A refusal counts too, because it keeps the closest passages it showed.
+function citesDocument(documentId: string) {
+  return `m."citations" @> jsonb_build_array(jsonb_build_object('documentId', ${documentId}))`;
+}
+
 export async function listDocuments(userId: string) {
   const { rows } = await pool.query<{
     id: string;
@@ -47,10 +52,13 @@ export async function listDocuments(userId: string) {
     failureReason: string | null;
     pageCount: number | null;
     createdAt: Date;
+    citingReplies: number;
   }>(
     `SELECT d."id", d."name", v."id" AS "versionId", v."status",
        v."failure_reason" AS "failureReason", v."page_count" AS "pageCount",
-       d."created_at" AS "createdAt"
+       d."created_at" AS "createdAt",
+       (SELECT count(*)::integer FROM "message" m
+        WHERE m."user_id" = $1 AND ${citesDocument('d."id"')}) AS "citingReplies"
      FROM "document" d
      JOIN LATERAL (
        SELECT * FROM "document_version"
@@ -116,16 +124,46 @@ export async function listBlobPathnames(userId: string) {
   return rows.map(({ blobPathname }) => blobPathname);
 }
 
+export async function listDocumentBlobPathnames(
+  userId: string,
+  documentId: string,
+) {
+  const { rows } = await pool.query<{ blobPathname: string }>(
+    `SELECT "blob_pathname" AS "blobPathname"
+     FROM "document_version" WHERE "user_id" = $1 AND "document_id" = $2`,
+    [userId, documentId],
+  );
+  return rows.map(({ blobPathname }) => blobPathname);
+}
+
+// Versions and chunks go with the document. Deleting it first makes the replies that are being
+// saved meanwhile either visible here or aware that it is gone.
+export async function deleteDocument(userId: string, documentId: string) {
+  await inTransaction(async (client) => {
+    await client.query(
+      `DELETE FROM "document" WHERE "user_id" = $1 AND "id" = $2`,
+      [userId, documentId],
+    );
+    await client.query(
+      `UPDATE "message" m SET "status" = 'removed', "text" = '', "citations" = '[]'
+       WHERE m."user_id" = $1 AND ${citesDocument("$2::uuid")}`,
+      [userId, documentId],
+    );
+  });
+}
+
+// False when the version is no longer processing, because it finished or was deleted.
 export async function markVersionFailed(
   userId: string,
   versionId: string,
   reason: string,
 ) {
-  await pool.query(
+  const { rowCount } = await pool.query(
     `UPDATE "document_version" SET "status" = 'failed', "failure_reason" = $3
      WHERE "user_id" = $1 AND "id" = $2 AND "status" = 'processing'`,
     [userId, versionId, reason],
   );
+  return rowCount === 1;
 }
 
 // Does nothing when the version is no longer processing, so two runs never store chunks twice.
@@ -138,9 +176,14 @@ export async function markVersionReady(
     chunks: EmbeddedChunk[];
   },
 ) {
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
+  await inTransaction(async (client) => {
+    // Locks the document before the version, as deleting it does, so the two can't deadlock.
+    await client.query(
+      `SELECT 1 FROM "document" d
+       JOIN "document_version" v ON v."document_id" = d."id"
+       WHERE d."user_id" = $1 AND v."id" = $2 FOR UPDATE OF d`,
+      [userId, versionId],
+    );
     const { rows } = await client.query<{ documentId: string }>(
       `UPDATE "document_version"
        SET "status" = 'ready', "page_count" = $3, "unsearchable_pages" = $4
@@ -156,11 +199,5 @@ export async function markVersionReady(
         [userId, documentId, versionId],
       );
     }
-    await client.query("COMMIT");
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
+  });
 }
