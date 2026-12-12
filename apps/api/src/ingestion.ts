@@ -1,4 +1,5 @@
 import { chunkSections } from "./chunking.ts";
+import { extractDocx } from "./extraction/docx.ts";
 import { extractPdf } from "./extraction/pdf.ts";
 import {
   UnprocessableFileError,
@@ -21,7 +22,12 @@ type UploadedVersion = { documentName: string; blobPathname: string };
 // Goes by the file's contents, because its name can say anything.
 async function extractSections(file: Buffer): Promise<Extraction> {
   const signature = file.subarray(0, 5).toString("latin1");
-  return signature === "%PDF-" ? extractPdf(file) : extractText(file);
+  if (signature === "%PDF-") return extractPdf(file);
+  // Other ZIP files, such as spreadsheets, have no word folder.
+  if (signature.startsWith("PK\x03\x04") && file.includes("word/")) {
+    return extractDocx(file);
+  }
+  return extractText(file);
 }
 
 async function storeVersion(
