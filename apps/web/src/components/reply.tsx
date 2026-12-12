@@ -8,7 +8,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-type Citation = {
+export type Citation = {
   marker: number;
   chunkId: string;
   documentId: string;
@@ -43,7 +43,7 @@ const cardStyle =
   "flex scroll-my-32 flex-col gap-2 rounded-xl border bg-card p-4 text-left text-sm transition-colors outline-none hover:bg-muted/50 focus:border-ring focus:ring-3 focus:ring-ring/50";
 
 // A current PDF opens at the cited page. Other citations open the saved text.
-function SourceCard({
+export function SourceCard({
   citation,
   id,
   isCited,
@@ -118,7 +118,7 @@ function SourceCard({
 }
 
 // Shows each [n] as a button that moves to the source card it names.
-function CitedText({
+export function CitedText({
   text,
   toCardId,
 }: {
