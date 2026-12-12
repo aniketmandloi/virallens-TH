@@ -1,28 +1,30 @@
-import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { beforeEach, expect, test, vi } from "vitest";
 import { pool } from "../src/database.ts";
-import { deleteFiles, readFile } from "../src/files.ts";
+import { deleteFiles } from "../src/files.ts";
 import { password, post, signUp } from "./accounts.ts";
-import { processVersion, requestToken } from "./uploads.ts";
+import { addDocument, ask } from "./questions.ts";
 
 vi.mock("../src/files.ts");
 vi.mock("../src/models.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/models.ts")>()),
   embedTexts: async (texts: string[]) =>
     texts.map(() => Array.from({ length: 768 }, () => 1)),
+  completeChat: async () => "Leave is 20 days [1].",
 }));
 
 beforeEach(() => {
   vi.mocked(deleteFiles).mockReset();
 });
 
-async function signUpWithDocument() {
+async function signUpWithCitedDocument() {
   const { email, response, cookie } = await signUp();
-  const versionId = randomUUID();
-  vi.mocked(readFile).mockResolvedValue(Buffer.from("20 days of leave"));
-  await requestToken(cookie, { versionId });
-  await processVersion(cookie, versionId);
+  const versionId = await addDocument(
+    cookie,
+    "handbook.md",
+    "20 days of leave",
+  );
+  await ask(cookie, "How many days of leave?");
   const userId: string = response.body.user.id;
   return { email, userId, cookie, pathname: `${versionId}/handbook.md` };
 }
@@ -53,13 +55,15 @@ const tablesInUse = [
   "chunk",
   "document",
   "document_version",
+  "message",
   "session",
+  "thread",
   "user",
 ];
 
 test("deleting an account deletes its files and leaves no row with its id", async () => {
-  const { email, userId, cookie, pathname } = await signUpWithDocument();
-  const other = await signUpWithDocument();
+  const { email, userId, cookie, pathname } = await signUpWithCitedDocument();
+  const other = await signUpWithCitedDocument();
   expect(await findTablesHolding(userId)).toEqual(tablesInUse);
 
   const deletion = await post("/delete-user", { password }, cookie);
@@ -75,7 +79,7 @@ test.each([
   ["a wrong password", { password: "wrong horse" }],
   ["no password", {}],
 ])("%s deletes nothing", async (_case, body) => {
-  const { userId, cookie } = await signUpWithDocument();
+  const { userId, cookie } = await signUpWithCitedDocument();
 
   const deletion = await post("/delete-user", body, cookie);
 
@@ -86,7 +90,7 @@ test.each([
 });
 
 test("the password is enough however old the session is", async () => {
-  const { userId, cookie } = await signUpWithDocument();
+  const { userId, cookie } = await signUpWithCitedDocument();
   await pool.query(
     `UPDATE "session" SET "createdAt" = now() - interval '5 days' WHERE "userId" = $1`,
     [userId],
@@ -98,7 +102,7 @@ test("the password is enough however old the session is", async () => {
 });
 
 test("an account whose files cannot be deleted is kept", async () => {
-  const { userId, cookie } = await signUpWithDocument();
+  const { userId, cookie } = await signUpWithCitedDocument();
   vi.mocked(deleteFiles).mockRejectedValue(new Error("store is down"));
 
   const deletion = await post("/delete-user", { password }, cookie);
