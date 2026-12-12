@@ -1,0 +1,86 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-development
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: development
+      url: ${{ env.WEB_ORIGIN }}
+    env:
+      API_ORIGIN: https://api-livid-seven-17.vercel.app
+      WEB_ORIGIN: https://web-sandy-sigma-77.vercel.app
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: npm install --global vercel@69.1.0
+      - name: Migrate the database
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: pnpm --filter api migrate
+      - name: Deploy api
+        id: api
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_API_PROJECT_ID }}
+        run: |
+          vercel pull --yes --environment=production
+          vercel build --prod
+          url=$(vercel deploy --prebuilt --prod --env APP_ENV=development --env COMMIT_SHA="$GITHUB_SHA")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      # API_ORIGIN comes from this job because `vercel pull` writes a placeholder for variables
+      # stored as secrets. The rewrite is fixed at build time.
+      - name: Deploy web
+        id: web
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_WEB_PROJECT_ID }}
+        run: |
+          rm -rf .vercel
+          vercel pull --yes --environment=production
+          vercel build --prod
+          url=$(vercel deploy --prebuilt --prod)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Write the deployment URLs to the job summary
+        env:
+          API_URL: ${{ steps.api.outputs.url }}
+          WEB_URL: ${{ steps.web.outputs.url }}
+        run: |
+          {
+            echo "Commit $GITHUB_SHA is live at $WEB_ORIGIN"
+            echo
+            echo "- web deployment: $WEB_URL"
+            echo "- api deployment: $API_URL"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Check that the health endpoint reports this commit
+        run: |
+          for _ in {1..20}; do
+            commit=$(curl --silent --show-error --fail "$WEB_ORIGIN/api/health" | jq --raw-output .commit) || true
+            if [[ "$commit" == "$GITHUB_SHA" ]]; then exit 0; fi
+            sleep 3
+          done
+          echo "::error::$WEB_ORIGIN/api/health reports '$commit', expected $GITHUB_SHA"
+          exit 1
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Run the smoke test against the deployed URL
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+        run: pnpm test:e2e
