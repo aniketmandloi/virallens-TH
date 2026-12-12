@@ -3,6 +3,7 @@ import { extractDocx } from "./extraction/docx.ts";
 import { extractPdf } from "./extraction/pdf.ts";
 import {
   UnprocessableFileError,
+  unsupportedFileMessage,
   type Extraction,
 } from "./extraction/section.ts";
 import { extractText } from "./extraction/text.ts";
@@ -23,8 +24,10 @@ type UploadedVersion = { documentName: string; blobPathname: string };
 async function extractSections(file: Buffer): Promise<Extraction> {
   const signature = file.subarray(0, 5).toString("latin1");
   if (signature === "%PDF-") return extractPdf(file);
-  // Other ZIP files, such as spreadsheets, have no word folder.
-  if (signature.startsWith("PK\x03\x04") && file.includes("word/")) {
+  if (signature.startsWith("PK\x03\x04")) {
+    if (!file.includes("word/document.xml")) {
+      throw new UnprocessableFileError(unsupportedFileMessage);
+    }
     return extractDocx(file);
   }
   return extractText(file);
