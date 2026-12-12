@@ -42,7 +42,7 @@ function SheetContent({
       <SheetPrimitive.Popup
         data-slot="sheet-content"
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex h-full w-3/4 max-w-xl flex-col gap-4 border-l bg-popover bg-clip-padding text-sm text-popover-foreground shadow-lg transition duration-200 ease-in-out data-ending-style:translate-x-[2.5rem] data-ending-style:opacity-0 data-starting-style:translate-x-[2.5rem] data-starting-style:opacity-0",
+          "fixed inset-y-0 right-0 z-50 flex h-full w-[calc(100%-2rem)] max-w-xl flex-col gap-4 rounded-l-2xl border-l bg-popover bg-clip-padding text-sm text-popover-foreground shadow-window transition duration-200 ease-in-out data-ending-style:translate-x-[2.5rem] data-ending-style:opacity-0 data-starting-style:translate-x-[2.5rem] data-starting-style:opacity-0",
           className,
         )}
         {...props}
@@ -54,7 +54,7 @@ function SheetContent({
             <Button
               variant="ghost"
               size="sm"
-              className="absolute top-3 right-3"
+              className="absolute top-5 right-5"
             />
           }
         >
@@ -69,7 +69,7 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sheet-header"
-      className={cn("flex flex-col gap-0.5 p-4", className)}
+      className={cn("flex flex-col gap-1 p-6", className)}
       {...props}
     />
   );
@@ -80,7 +80,7 @@ function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
     <SheetPrimitive.Title
       data-slot="sheet-title"
       className={cn(
-        "font-heading text-base font-medium text-foreground",
+        "font-heading text-xl leading-snug font-semibold tracking-tight text-foreground",
         className,
       )}
       {...props}
