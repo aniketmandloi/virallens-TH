@@ -7,6 +7,7 @@ import { DeleteDocumentDialog } from "@/components/delete-document-dialog";
 import { SameNameDialog } from "@/components/same-name-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -245,9 +246,13 @@ export function DocumentLibrary() {
       )}
 
       {!documents && !loadFailed && (
-        <p className="rounded-2xl border bg-card p-6 text-muted-foreground shadow-window">
-          Loading documents…
-        </p>
+        <Card>
+          <CardContent>
+            <p className="text-base text-muted-foreground">
+              Loading documents…
+            </p>
+          </CardContent>
+        </Card>
       )}
       {documents?.length === 0 && (
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-input bg-card px-6 py-16 text-center">
@@ -260,7 +265,7 @@ export function DocumentLibrary() {
         </div>
       )}
       {documents && documents.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border bg-card shadow-window">
+        <Card className="py-0">
           <Table>
             <TableHeader>
               <TableRow>
@@ -333,7 +338,7 @@ export function DocumentLibrary() {
               ))}
             </TableBody>
           </Table>
-        </div>
+        </Card>
       )}
     </>
   );
