@@ -63,14 +63,14 @@ flowchart TB
 
 ## What the early users asked for
 
-| They said                                         | What the app does                                                                                                              |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| "A wrong answer is worse than no answer"          | It refuses when it finds nothing, and each citation opens the passage or the PDF page so you can check it.                     |
-| "My documents are private"                        | Another user's documents, chats and files all return 404. A two-user test covers this.                                         |
-| "I can't have answers coming from the old one"    | Only the current version is searched. Older answers that cite a replaced version say so.                                       |
-| "My files are long PDFs full of tables"           | Table rows stay together with their units, including tables printed sideways, and citations name the page.                     |
-| "I don't always know what's in them"              | Each document gets a short overview with citations, and three suggested questions.                                             |
-| "When I delete something, I expect it to be gone" | Deleting a document removes its files, passages and cited reply text. Deleting an account also removes its sessions and chats. |
+| They said                                         | What the app does                                                                                                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| "A wrong answer is worse than no answer"          | It refuses when it finds nothing, and each citation opens the passage or the PDF page so you can check it.                                                   |
+| "My documents are private"                        | Another user's documents, chats and files all return 404. A two-user test covers this.                                                                       |
+| "I can't have answers coming from the old one"    | Only the current version is searched. Older answers that cite a replaced version say so.                                                                     |
+| "My files are long PDFs full of tables"           | Table rows stay together with their units, including tables printed sideways, and citations name the page.                                                   |
+| "I don't always know what's in them"              | A successful overview has three to five sentences with checked citations and three suggested questions. Clicking a question starts a chat for that document. |
+| "When I delete something, I expect it to be gone" | Deleting a document removes its files, passages and cited reply text. Deleting an account also removes its sessions and chats.                               |
 
 ## Decisions and trade-offs
 
