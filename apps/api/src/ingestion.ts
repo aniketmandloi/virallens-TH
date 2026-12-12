@@ -1,0 +1,77 @@
+import { chunkSections } from "./chunking.ts";
+import { UnprocessableFileError } from "./extraction/section.ts";
+import { extractText } from "./extraction/text.ts";
+import { readFile } from "./files.ts";
+import { logger } from "./logging.ts";
+import { DailyLimitError, embedTexts } from "./models.ts";
+import { markVersionFailed, markVersionReady } from "./store/documents.ts";
+
+export const maxFileBytes = 20 * 1024 * 1024;
+export const fileTooLargeMessage = "Files can be at most 20 MB.";
+
+const unexpectedFailureReason =
+  "Something went wrong while processing this file. Upload it again.";
+
+type UploadedVersion = { documentName: string; blobPathname: string };
+
+async function storeVersion(
+  userId: string,
+  versionId: string,
+  version: UploadedVersion,
+) {
+  const startedAt = performance.now();
+  const file = await readFile(version.blobPathname);
+  if (file.length > maxFileBytes) {
+    throw new UnprocessableFileError(fileTooLargeMessage);
+  }
+
+  const { sections, pageCount, unsearchablePages } = extractText(file);
+  const chunks = chunkSections(sections);
+  const embeddings = await embedTexts(
+    chunks.map(({ heading, text }) =>
+      [version.documentName, heading ?? "", text].join("\n"),
+    ),
+  );
+  await markVersionReady(userId, versionId, {
+    pageCount,
+    unsearchablePages,
+    chunks: chunks.map((chunk, index) => ({
+      ...chunk,
+      embedding: embeddings[index],
+    })),
+  });
+
+  const durationMs = Math.round(performance.now() - startedAt);
+  logger.info(
+    {
+      versionId,
+      bytes: file.length,
+      chunks: chunks.length,
+      pages: pageCount,
+      pagesPerSecond: pageCount && (pageCount * 1000) / durationMs,
+      durationMs,
+    },
+    "document ingested",
+  );
+}
+
+// Leaves the version ready or failed. Throws only what the user's file didn't cause.
+export async function ingestVersion(
+  userId: string,
+  versionId: string,
+  version: UploadedVersion,
+) {
+  try {
+    await storeVersion(userId, versionId, version);
+  } catch (error) {
+    const isExplained =
+      error instanceof UnprocessableFileError ||
+      error instanceof DailyLimitError;
+    await markVersionFailed(
+      userId,
+      versionId,
+      isExplained ? error.message : unexpectedFailureReason,
+    );
+    if (!(error instanceof UnprocessableFileError)) throw error;
+  }
+}
