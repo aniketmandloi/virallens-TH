@@ -6,19 +6,19 @@ Sign up, upload your own documents and ask questions in plain language. Every an
 
 ## Run it locally
 
-You need Node 24, pnpm 12.3.4, Postgres with the [pgvector](https://github.com/pgvector/pgvector) extension installed, a Cloudflare API token made from the "Workers AI" template, and a private Vercel Blob store. Start Postgres before running these commands. The database example assumes your Postgres role matches your local username and can create a database and enable pgvector.
+You need Node 24, pnpm 12.3.4, Postgres with the [pgvector](https://github.com/pgvector/pgvector) extension installed, a Cloudflare API token made from the "Workers AI" template, and a private Vercel Blob store. The commands below use port 5434 to match `.env.example`. Start Postgres first. Use a role that matches your local username and can create a database and enable pgvector, or adjust the example for your setup.
 
 ```sh
 pnpm install
 cp .env.example .env
-createdb -h localhost -p 5432 virallens
+createdb -h localhost -p 5434 virallens
 ```
 
 Set these values in `.env`. If your Postgres uses a different port or role, update the database command and the connection string to match.
 
 | Variable                | Value                                                                 |
 | ----------------------- | --------------------------------------------------------------------- |
-| `DATABASE_URL`          | Your Postgres, such as `postgres://localhost:5432/virallens`          |
+| `DATABASE_URL`          | Your Postgres, such as `postgres://localhost:5434/virallens`          |
 | `BETTER_AUTH_SECRET`    | The output of `openssl rand -base64 32`                               |
 | `BLOB_READ_WRITE_TOKEN` | A read-write token from a private store for local development         |
 | `LLM_BASE_URL`          | Replace `your-account-id` in the address with your Cloudflare account |
