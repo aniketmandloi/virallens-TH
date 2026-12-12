@@ -102,3 +102,18 @@ export async function findMatchingPassages(
   );
   return rows;
 }
+
+export async function findPageTexts(userId: string, chunkIds: string[]) {
+  if (chunkIds.length === 0) return [];
+  const { rows } = await pool.query<{ chunkId: string; text: string }>(
+    `SELECT "found"."id" AS "chunkId",
+       string_agg(c."text", '' ORDER BY c."position") AS "text"
+     FROM ${currentChunks}
+     JOIN "chunk" "found" ON "found"."version_id" = c."version_id"
+       AND "found"."page_index" = c."page_index" AND "found"."user_id" = $1
+     WHERE c."user_id" = $1 AND "found"."id" = ANY($2::uuid[])
+     GROUP BY "found"."id"`,
+    [userId, chunkIds],
+  );
+  return rows;
+}

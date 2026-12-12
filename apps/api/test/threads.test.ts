@@ -88,7 +88,7 @@ test("a partly covered question is answered, cited and saved", async () => {
   expect(saved.body).toEqual(response.body);
 });
 
-test("a number in a PDF's table is answered from its row and cited to its page", async () => {
+test("a PDF answer can use table rows and column headings from different chunks of the cited page", async () => {
   const { cookie } = await signUp();
   await addDocument(
     cookie,
@@ -97,9 +97,16 @@ test("a number in a PDF's table is answered from its row and cited to its page",
   );
   const row =
     "Student loan interest deduction | 12,719 | 14,145 | 10,104 | 7,753 | -20.6 | -45.2";
+  const columnYears = "\n2019 | 2020\n";
   vi.mocked(completeChat).mockImplementation(async (_model, messages) => {
     const passages = messages.at(-1)?.content.split("</passage>") ?? [];
-    const index = passages.findIndex((passage) => passage.includes(row));
+    const index = passages.findIndex(
+      (passage) =>
+        passage.includes(row) &&
+        passage.includes(columnYears) &&
+        passage.includes("money amounts are in millions of dollars"),
+    );
+    if (index === -1) return "NOT_FOUND";
     return `The student loan interest deduction was $7,753 million [${index + 1}].`;
   });
 
@@ -108,6 +115,7 @@ test("a number in a PDF's table is answered from its row and cited to its page",
     "What was the student loan interest deduction in 2020?",
   );
 
+  expect(response.status).toBe(201);
   expect(response.body.messages[1]).toMatchObject({
     status: "answer",
     text: "The student loan interest deduction was $7,753 million [1].",
@@ -117,10 +125,11 @@ test("a number in a PDF's table is answered from its row and cited to its page",
         mimeType: "application/pdf",
         pageIndex: 1,
         pageLabel: "22",
-        text: expect.stringContaining(row),
+        text: expect.stringContaining(columnYears),
       },
     ],
   });
+  expect(response.body.messages[1].citations[0].text).toContain(row);
 });
 
 test("two passages that disagree are both cited", async () => {
