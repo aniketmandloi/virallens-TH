@@ -15,17 +15,56 @@ function embed(text: string) {
   return embedding.map((value) => value / length);
 }
 
+function findWords(text: string) {
+  return new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu));
+}
+
+// Quotes the passage that shares the most words with the question.
+function reply(prompt: string) {
+  const question = findWords(prompt.split("\n\nQuestion: ").at(-1) ?? "");
+  const [best] = [
+    ...prompt.matchAll(/<passage number="(\d+)">\n(.*?)\n<\/passage>/gs),
+  ]
+    .map(([, number, passage]) => ({
+      number,
+      text: passage.split("\n\n").slice(1).join("\n\n"),
+      sharedWords: [...findWords(passage)].filter((word) => question.has(word))
+        .length,
+    }))
+    .sort((a, b) => b.sharedWords - a.sharedWords);
+  return best?.sharedWords ? `${best.text} [${best.number}]` : "NOT_FOUND";
+}
+
 async function answer(request: IncomingMessage) {
-  if (request.url !== "/v1/embeddings") return null;
-  const { input }: { input: string[] } = JSON.parse(await readText(request));
-  return {
-    object: "list",
-    data: input.map((text, index) => ({
-      object: "embedding",
-      index,
-      embedding: embed(text),
-    })),
-  };
+  if (request.url === "/v1/embeddings") {
+    const { input }: { input: string[] } = JSON.parse(await readText(request));
+    return {
+      object: "list",
+      data: input.map((text, index) => ({
+        object: "embedding",
+        index,
+        embedding: embed(text),
+      })),
+    };
+  }
+  if (request.url === "/v1/chat/completions") {
+    const { messages }: { messages: { role: string; content: string }[] } =
+      JSON.parse(await readText(request));
+    return {
+      object: "chat.completion",
+      choices: [
+        {
+          index: 0,
+          finish_reason: "stop",
+          message: {
+            role: "assistant",
+            content: reply(messages.at(-1)?.content ?? ""),
+          },
+        },
+      ],
+    };
+  }
+  return null;
 }
 
 const { port } = new URL(process.env.LLM_BASE_URL ?? "");
