@@ -12,7 +12,7 @@ Rules:
 - If passages disagree, give each claim with its citation and say that the documents disagree. Never pick one silently.
 - Table rows are written with " | " between cells. Find the row and the column the question asks about, match both carefully, and copy the value exactly, with its unit.
 - If the passages answer no part of the question, reply with exactly NOT_FOUND and nothing else. Never write NOT_FOUND in any other reply.
-- Write short, plain prose with no headings and no preamble.`;
+- Write short, plain prose with no headings, Markdown or preamble.`;
 
 function describe({ documentName, pageLabel, pageIndex, heading }: Passage) {
   const page = pageLabel ?? pageIndex;

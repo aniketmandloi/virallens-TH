@@ -168,6 +168,7 @@ test("a question in a saved thread is added after the earlier ones", async () =>
   const response = await ask(cookie, "leave days", thread.id);
 
   expect(response.status).toBe(201);
+  expect(response.body).toMatchObject({ id: thread.id, title: "annual leave" });
   const saved = await getThread(cookie, thread.id);
   expect(saved.body.messages).toEqual([
     ...thread.messages,
