@@ -4,6 +4,14 @@ Sign up, upload your own documents and ask questions in plain language. Every an
 
 **Try it:** <https://virallens-th.vercel.app>. Any email works, because none is sent. It accepts PDF, DOCX, TXT and Markdown files up to 20 MB each. PDFs can have up to 500 pages.
 
+**Sample files:** [`sample-documents`](sample-documents) holds five to upload:
+
+- [NIST AI Risk Management Framework](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf) (PDF, 48 pages)
+- [IRS Publication 501](https://www.irs.gov/pub/irs-pdf/p501.pdf) (PDF, 31 pages, with tables)
+- [FCC ruling on AI voices in robocalls](https://docs.fcc.gov/public/attachments/FCC-24-17A1.docx) (DOCX)
+- [United States Constitution](https://www.gutenberg.org/ebooks/5) (TXT, from Project Gutenberg)
+- [GitHub Community Guidelines](https://github.com/github/site-policy/blob/main/Policies/github-terms/github-community-guidelines.md) (Markdown, CC0)
+
 ## Run it locally
 
 You need Node 24, pnpm 12.3.4, Postgres with the [pgvector](https://github.com/pgvector/pgvector) extension installed, a Cloudflare API token made from the "Workers AI" template, and a private Vercel Blob store. The commands below use port 5434 to match `.env.example`. Start Postgres first. Use a role that matches your local username and can create a database and enable pgvector, or adjust the example for your setup.
