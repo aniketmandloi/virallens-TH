@@ -1,4 +1,5 @@
 import type { PoolClient } from "pg";
+import { pool } from "../database.ts";
 import type { Section } from "../extraction/section.ts";
 
 export type EmbeddedChunk = Section & { embedding: number[] };
@@ -30,4 +31,48 @@ export async function insertChunks(
       chunks.map((chunk) => JSON.stringify(chunk.embedding)),
     ],
   );
+}
+
+export type Passage = Section & {
+  chunkId: string;
+  documentId: string;
+  versionId: string;
+  version: number;
+  documentName: string;
+  mimeType: string;
+};
+
+const maxPassages = 20;
+
+const passageColumns = `c."id" AS "chunkId", c."document_id" AS "documentId",
+  c."version_id" AS "versionId", v."version", d."name" AS "documentName",
+  v."mime_type" AS "mimeType", c."page_index" AS "pageIndex",
+  c."page_label" AS "pageLabel", c."heading", c."text"`;
+
+const currentChunks = `"chunk" c
+  JOIN "document" d ON d."current_version_id" = c."version_id" AND d."user_id" = $1
+  JOIN "document_version" v ON v."id" = c."version_id" AND v."user_id" = $1`;
+
+// Sorting by the computed similarity keeps Postgres off the HNSW index, which finds the closest
+// chunks of every user first and can leave this one with none.
+export async function findSimilarPassages(userId: string, embedding: number[]) {
+  const { rows } = await pool.query<Passage & { similarity: number }>(
+    `SELECT ${passageColumns}, 1 - (c."embedding" <=> $2::vector) AS "similarity"
+     FROM ${currentChunks}
+     WHERE c."user_id" = $1
+     ORDER BY "similarity" DESC LIMIT ${maxPassages}`,
+    [userId, JSON.stringify(embedding)],
+  );
+  return rows.map(({ similarity, ...passage }) => ({ similarity, passage }));
+}
+
+export async function findMatchingPassages(userId: string, question: string) {
+  const { rows } = await pool.query<Passage>(
+    `SELECT ${passageColumns}
+     FROM ${currentChunks}, websearch_to_tsquery('english', $2) "query"
+     WHERE c."user_id" = $1 AND c."tsv" @@ "query"
+     ORDER BY ts_rank_cd(c."tsv", "query") DESC LIMIT ${maxPassages}`,
+    [userId, question],
+  );
+  return rows;
 }
