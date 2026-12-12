@@ -3,10 +3,17 @@ import request from "supertest";
 import { beforeAll, expect, test, vi } from "vitest";
 import { openFile } from "../src/files.ts";
 import app from "../src/index.ts";
+import { completeChat, embedTexts } from "../src/models.ts";
 import { signUp } from "./accounts.ts";
+import { addDocument, ask, embedWords, getThread } from "./questions.ts";
 import { listDocuments, processVersion, requestToken } from "./uploads.ts";
 
 vi.mock("../src/files.ts");
+vi.mock("../src/models.ts", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/models.ts")>()),
+  completeChat: vi.fn(),
+  embedTexts: vi.fn(),
+}));
 
 const versionId = randomUUID();
 let documentId: string;
@@ -51,4 +58,40 @@ test("another user's version id gets no upload token", async () => {
 
 test("an id that is not a UUID is not found", async () => {
   expect((await processVersion(owner, "1")).status).toBe(404);
+});
+
+test("another user's chunks are never searched, sent to the model or cited", async () => {
+  vi.mocked(embedTexts).mockImplementation(async (texts) =>
+    texts.map(embedWords),
+  );
+  vi.mocked(completeChat).mockResolvedValue("The code is 1234 [1].");
+  await addDocument(owner, "secret.md", "The vault code is 1234");
+  await addDocument(stranger, "notes.md", "The vault is in the basement");
+
+  const owned = await ask(owner, "vault");
+  expect(owned.body.messages[1].citations).toMatchObject([
+    { documentName: "secret.md" },
+  ]);
+
+  const asked = await ask(stranger, "vault");
+  expect(asked.body.messages[1].citations).toMatchObject([
+    { documentName: "notes.md" },
+  ]);
+  expect(vi.mocked(completeChat).mock.lastCall?.[1][1].content).not.toContain(
+    "1234",
+  );
+
+  const refused = await ask(stranger, "vault code 1234");
+  expect(JSON.stringify(refused.body)).not.toContain("secret.md");
+});
+
+test("another user's thread cannot be read or extended", async () => {
+  vi.mocked(embedTexts).mockImplementation(async (texts) =>
+    texts.map(embedWords),
+  );
+  const { body: thread } = await ask(owner, "unrelated");
+
+  expect((await getThread(stranger, thread.id)).status).toBe(404);
+  expect((await ask(stranger, "unrelated", thread.id)).status).toBe(404);
+  expect((await getThread(owner, thread.id)).body).toEqual(thread);
 });

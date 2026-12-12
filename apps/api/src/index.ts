@@ -4,6 +4,7 @@ import { auth, requireSession } from "./auth.ts";
 import { handleError, logRequest } from "./logging.ts";
 import { DailyLimitError } from "./models.ts";
 import { documents } from "./routes/documents.ts";
+import { threads } from "./routes/threads.ts";
 import { uploads } from "./routes/uploads.ts";
 
 const app = express();
@@ -22,6 +23,7 @@ app.use(requireSession);
 app.use(express.json());
 app.use("/api/uploads", uploads);
 app.use("/api/documents", documents);
+app.use("/api/threads", threads);
 
 const handleDailyLimit: ErrorRequestHandler = (error, _req, res, next) => {
   if (!(error instanceof DailyLimitError)) {
