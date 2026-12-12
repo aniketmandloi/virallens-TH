@@ -6,6 +6,9 @@ const client = new OpenAI({
 });
 
 const maxTextsPerBatch = 100;
+const maxReplyTokens = 1024;
+
+export type ChatMessage = { role: "system" | "user"; content: string };
 
 // Its message is shown to the user.
 export class DailyLimitError extends Error {
@@ -39,4 +42,13 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
     embeddings.push(...response.data.map(({ embedding }) => embedding));
   }
   return embeddings;
+}
+
+export async function completeChat(model: string, messages: ChatMessage[]) {
+  const response = await client.chat.completions
+    .create({ model, messages, temperature: 0, max_tokens: maxReplyTokens })
+    .catch((error: unknown) => {
+      throw toDailyLimitError(error);
+    });
+  return response.choices[0].message.content ?? "";
 }

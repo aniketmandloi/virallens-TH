@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { DailyLimitError, embedTexts } from "../src/models.ts";
+import { completeChat, DailyLimitError, embedTexts } from "../src/models.ts";
 
 // The client keeps the fetch it finds when models.ts is imported.
 const fetch = vi.hoisted(() => {
@@ -41,6 +41,9 @@ test("a used-up daily allocation is reported as a DailyLimitError", async () => 
   );
 
   await expect(embedTexts(["text"])).rejects.toThrow(DailyLimitError);
+  await expect(
+    completeChat("model", [{ role: "user", content: "text" }]),
+  ).rejects.toThrow(DailyLimitError);
 });
 
 test("any other rate limit is not a DailyLimitError", async () => {
