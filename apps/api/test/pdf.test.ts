@@ -28,7 +28,7 @@ test("every passage of a page carries its table titles and units", async () => {
   expect(totals).toMatchObject({
     pageIndex: 2,
     heading:
-      "Table 1.2. All Returns: Adjusted Gross Income, Deductions, and Tax Items, by Size of Adjusted Gross Income and by Filing Status, Tax Year 2020; (All figures are estimates based on samples—money amounts are in thousands of dollars)",
+      "(All figures are estimates based on samples—money amounts are in thousands of dollars); Table 1.2. All Returns: Adjusted Gross Income, Deductions, and Tax Items, by Size of Adjusted Gross Income and by Filing Status, Tax Year 2020",
   });
   expect(totals?.text).not.toContain("in thousands");
   expect(sections[0].heading).not.toContain("Table 2.1 presents");
