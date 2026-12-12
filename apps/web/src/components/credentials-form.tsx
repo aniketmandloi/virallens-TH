@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
+import { PaperNotes } from "@/components/paper-notes";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -77,15 +78,15 @@ export function CredentialsForm({
   );
 
   return (
-    <main className="flex flex-1 items-center justify-center p-6">
-      <Card className="w-full max-w-sm">
+    <main className="flex flex-1 items-center justify-center gap-16 px-4 py-10">
+      <Card className="w-full max-w-md sm:[--card-spacing:--spacing(8)]">
         <CardHeader>
           <CardTitle>
-            <h1>{title}</h1>
+            <h1 className="sm:text-4xl">{title}</h1>
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <form action={action} className="flex flex-col gap-4">
+          <form action={action} className="flex flex-col gap-5">
             <div className="flex flex-col gap-2">
               <Label htmlFor="email">Email</Label>
               <Input
@@ -118,17 +119,21 @@ export function CredentialsForm({
                 {error}
               </p>
             )}
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" size="lg" disabled={isPending}>
               {title}
             </Button>
           </form>
         </CardContent>
         <CardFooter>
-          <Link href={alternative.href} className="underline">
+          <Link
+            href={alternative.href}
+            className="font-semibold text-primary underline underline-offset-4"
+          >
             {alternative.label}
           </Link>
         </CardFooter>
       </Card>
+      <PaperNotes />
     </main>
   );
 }
