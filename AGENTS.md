@@ -5,7 +5,29 @@ This repo uses the AStack workflow: plans, specs, and work items live in GitHub 
 
 ### Commands
 
-None yet: the walking-skeleton slice adds them.
+- Install: `pnpm install`
+- Dev server: `pnpm dev` starts web on port 3000 and the api on port 3001. The user starts it;
+  agents never do.
+- Checks: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`,
+  `pnpm knip`. `pnpm format` fixes formatting.
+- End-to-end tests: `pnpm test:e2e`
+- Migrate the database in `.env`: `pnpm --filter api migrate`
+
+### Conventions
+
+- `apps/web` is Next.js and `apps/api` is Express. They share nothing but JSON over `/api/*`,
+  which web proxies to the api (`apps/web/next.config.ts`).
+- Both apps read the root `.env`; its variables are listed in `.env.example`.
+- Node runs the api's TypeScript directly, so relative imports end in `.ts`
+  (`apps/api/src/index.ts`).
+- Log through `apps/api/src/logging.ts`: ids, counts, timings and errors only, never document
+  text, questions or answers.
+- Migrations are SQL files in `apps/api/migrations`, prefixed with a millisecond timestamp. They
+  only add things, so the previous build keeps working.
+- API tests are in `apps/api/test` and use a real Postgres (`apps/api/test/migrations.test.ts`).
+  End-to-end tests are in `e2e`.
+- Add UI components with `pnpm dlx shadcn add` in `apps/web`, then delete the exports nothing
+  uses (`apps/web/src/components/ui/card.tsx`).
 
 ### Workflow
 
