@@ -1,0 +1,150 @@
+import { pool } from "../database.ts";
+import { insertChunks, type EmbeddedChunk } from "./chunks.ts";
+
+export async function getStoredBytes(userId: string) {
+  const { rows } = await pool.query<{ total: number }>(
+    `SELECT coalesce(sum("size_bytes"), 0)::integer AS "total"
+     FROM "document_version" WHERE "user_id" = $1`,
+    [userId],
+  );
+  return rows[0].total;
+}
+
+export async function createDocument(
+  userId: string,
+  file: {
+    versionId: string;
+    name: string;
+    blobPathname: string;
+    mimeType: string;
+    sizeBytes: number;
+  },
+) {
+  await pool.query(
+    `WITH "new_document" AS (
+       INSERT INTO "document" ("user_id", "name") VALUES ($1, $3) RETURNING "id"
+     )
+     INSERT INTO "document_version"
+       ("id", "document_id", "user_id", "version", "blob_pathname", "mime_type", "size_bytes")
+     SELECT $2, "id", $1, 1, $4, $5, $6 FROM "new_document"`,
+    [
+      userId,
+      file.versionId,
+      file.name,
+      file.blobPathname,
+      file.mimeType,
+      file.sizeBytes,
+    ],
+  );
+}
+
+export async function listDocuments(userId: string) {
+  const { rows } = await pool.query<{
+    id: string;
+    name: string;
+    versionId: string;
+    status: "processing" | "ready" | "failed";
+    failureReason: string | null;
+    pageCount: number | null;
+    sizeBytes: number;
+    createdAt: Date;
+  }>(
+    `SELECT d."id", d."name", v."id" AS "versionId", v."status",
+       v."failure_reason" AS "failureReason", v."page_count" AS "pageCount",
+       v."size_bytes" AS "sizeBytes", d."created_at" AS "createdAt"
+     FROM "document" d
+     JOIN LATERAL (
+       SELECT * FROM "document_version"
+       WHERE "document_id" = d."id" AND "user_id" = $1
+       ORDER BY "version" DESC LIMIT 1
+     ) v ON true
+     WHERE d."user_id" = $1
+     ORDER BY d."created_at" DESC`,
+    [userId],
+  );
+  return rows;
+}
+
+export async function findProcessingVersion(userId: string, versionId: string) {
+  const { rows } = await pool.query<{
+    documentId: string;
+    documentName: string;
+    blobPathname: string;
+  }>(
+    `SELECT d."id" AS "documentId", d."name" AS "documentName",
+       v."blob_pathname" AS "blobPathname"
+     FROM "document_version" v
+     JOIN "document" d ON d."id" = v."document_id" AND d."user_id" = $1
+     WHERE v."user_id" = $1 AND v."id" = $2 AND v."status" = 'processing'`,
+    [userId, versionId],
+  );
+  return rows.at(0);
+}
+
+export async function findFile(
+  userId: string,
+  documentId: string,
+  versionId: string,
+) {
+  const { rows } = await pool.query<{
+    name: string;
+    blobPathname: string;
+    mimeType: string;
+  }>(
+    `SELECT d."name", v."blob_pathname" AS "blobPathname", v."mime_type" AS "mimeType"
+     FROM "document_version" v
+     JOIN "document" d ON d."id" = v."document_id" AND d."user_id" = $1
+     WHERE v."user_id" = $1 AND v."document_id" = $2 AND v."id" = $3`,
+    [userId, documentId, versionId],
+  );
+  return rows.at(0);
+}
+
+export async function markVersionFailed(
+  userId: string,
+  versionId: string,
+  reason: string,
+) {
+  await pool.query(
+    `UPDATE "document_version" SET "status" = 'failed', "failure_reason" = $3
+     WHERE "user_id" = $1 AND "id" = $2 AND "status" = 'processing'`,
+    [userId, versionId, reason],
+  );
+}
+
+// Does nothing when the version is no longer processing, so two runs never store chunks twice.
+export async function markVersionReady(
+  userId: string,
+  versionId: string,
+  result: {
+    pageCount: number | null;
+    unsearchablePages: number[];
+    chunks: EmbeddedChunk[];
+  },
+) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query<{ documentId: string }>(
+      `UPDATE "document_version"
+       SET "status" = 'ready', "page_count" = $3, "unsearchable_pages" = $4
+       WHERE "user_id" = $1 AND "id" = $2 AND "status" = 'processing'
+       RETURNING "document_id" AS "documentId"`,
+      [userId, versionId, result.pageCount, result.unsearchablePages],
+    );
+    for (const { documentId } of rows) {
+      await insertChunks(userId, client, documentId, versionId, result.chunks);
+      await client.query(
+        `UPDATE "document" SET "current_version_id" = $3, "updated_at" = now()
+         WHERE "user_id" = $1 AND "id" = $2`,
+        [userId, documentId, versionId],
+      );
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
