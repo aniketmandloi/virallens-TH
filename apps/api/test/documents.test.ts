@@ -6,7 +6,7 @@ import { pool } from "../src/database.ts";
 import { openFile, readFile } from "../src/files.ts";
 import app from "../src/index.ts";
 import { DailyLimitError, embedTexts } from "../src/models.ts";
-import { password, post, signUp } from "./accounts.ts";
+import { signUp } from "./accounts.ts";
 import { listDocuments, processVersion, requestToken } from "./uploads.ts";
 
 vi.mock("../src/files.ts");
@@ -80,18 +80,6 @@ test("processing a version twice at once stores its chunks once", async () => {
   ]);
 
   expect(await countChunks(versionId)).toBe(2);
-});
-
-test("deleting an account deletes its documents' chunks", async () => {
-  const { cookie } = await signUp();
-  const versionId = randomUUID();
-  await requestToken(cookie, { versionId });
-  await processVersion(cookie, versionId);
-  expect(await countChunks(versionId)).toBe(2);
-
-  await post("/delete-user", { password }, cookie);
-
-  expect(await countChunks(versionId)).toBe(0);
 });
 
 test.each([

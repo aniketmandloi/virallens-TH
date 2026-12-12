@@ -107,6 +107,15 @@ export async function ownsDocuments(userId: string, documentIds: string[]) {
   return rowCount === new Set(documentIds).size;
 }
 
+export async function listBlobPathnames(userId: string) {
+  const { rows } = await pool.query<{ blobPathname: string }>(
+    `SELECT "blob_pathname" AS "blobPathname"
+     FROM "document_version" WHERE "user_id" = $1`,
+    [userId],
+  );
+  return rows.map(({ blobPathname }) => blobPathname);
+}
+
 export async function markVersionFailed(
   userId: string,
   versionId: string,
