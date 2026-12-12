@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 
 const password = "correct horse";
 
-test("a user with a document deletes their account and cannot sign in again", async ({
+test("a user with a document and a chat deletes their account and cannot sign in again", async ({
   page,
 }) => {
   const email = `${randomUUID()}@example.com`;
@@ -25,6 +25,13 @@ test("a user with a document deletes their account and cannot sign in again", as
   const row = page.getByRole("row", { name: "handbook.md" });
   await expect(row.getByText("Ready")).toBeVisible({ timeout: 30_000 });
   const fileUrl = await row.getByRole("link").getAttribute("href");
+
+  await page.getByRole("link", { name: "Chat", exact: true }).click();
+  await page
+    .getByRole("textbox", { name: "Question" })
+    .fill("How many days of annual leave do employees get?");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Source 1" })).toBeVisible();
 
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Delete account" }).click();
