@@ -1,9 +1,18 @@
+import { Suspense } from "react";
 import { NewChat } from "@/components/new-chat";
 
-export default function Home() {
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 pt-6">
-      <NewChat />
+      <Suspense>
+        {searchParams.then(({ document }) => {
+          const documentId =
+            typeof document === "string" ? document : undefined;
+          return (
+            <NewChat key={documentId} preselectedDocumentId={documentId} />
+          );
+        })}
+      </Suspense>
     </main>
   );
 }

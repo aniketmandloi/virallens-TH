@@ -2,9 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { Chat, type Thread } from "@/components/chat";
+import { SavedDocumentFilter } from "@/components/document-filter";
+import { fetchDocuments } from "@/components/document-library";
 
 export function SavedChat({ threadId }: { threadId: string }) {
   const [thread, setThread] = useState<Thread | null>(null);
+  const [documents, setDocuments] =
+    useState<Awaited<ReturnType<typeof fetchDocuments>>>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -26,6 +30,11 @@ export function SavedChat({ threadId }: { threadId: string }) {
     void loadThread();
   }, [threadId]);
 
+  const chosenIds = thread?.documentFilter;
+  useEffect(() => {
+    if (chosenIds) void fetchDocuments().then(setDocuments);
+  }, [chosenIds]);
+
   if (!thread) {
     return error ? (
       <p role="alert" className="text-destructive">
@@ -40,6 +49,12 @@ export function SavedChat({ threadId }: { threadId: string }) {
     <Chat
       messages={thread.messages}
       endpoint={`/api/threads/${threadId}/messages`}
+      filter={
+        chosenIds &&
+        documents && (
+          <SavedDocumentFilter documents={documents} chosenIds={chosenIds} />
+        )
+      }
       onAnswered={({ messages }) =>
         setThread({ ...thread, messages: [...thread.messages, ...messages] })
       }
