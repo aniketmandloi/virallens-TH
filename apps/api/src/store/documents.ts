@@ -46,12 +46,11 @@ export async function listDocuments(userId: string) {
     status: "processing" | "ready" | "failed";
     failureReason: string | null;
     pageCount: number | null;
-    sizeBytes: number;
     createdAt: Date;
   }>(
     `SELECT d."id", d."name", v."id" AS "versionId", v."status",
        v."failure_reason" AS "failureReason", v."page_count" AS "pageCount",
-       v."size_bytes" AS "sizeBytes", d."created_at" AS "createdAt"
+       d."created_at" AS "createdAt"
      FROM "document" d
      JOIN LATERAL (
        SELECT * FROM "document_version"
