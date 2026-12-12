@@ -25,6 +25,8 @@ type DocumentSummary = VersionState & {
   id: string;
   name: string;
   versionId: string;
+  pageCount: number | null;
+  unsearchablePages: number[];
   updatedAt: string;
   // A later upload that hasn't replaced the version above.
   newVersion: VersionState | null;
@@ -36,6 +38,14 @@ const statusBadges = {
   ready: <Badge>Ready</Badge>,
   failed: <Badge variant="destructive">Failed</Badge>,
 };
+
+const listFormat = new Intl.ListFormat("en-GB");
+
+function describeUnsearchablePages(pages: number[]) {
+  return pages.length === 1
+    ? `Page ${pages[0]} has no text and can't be searched`
+    : `Pages ${listFormat.format(pages.map(String))} have no text and can't be searched`;
+}
 
 const unexpectedError = "Could not upload the file. Try again.";
 
@@ -184,13 +194,13 @@ export function DocumentLibrary() {
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold">Documents</h1>
           <p className="text-sm text-muted-foreground">
-            TXT or Markdown files, up to 20 MB each and 100 MB in total.
+            PDF, TXT or Markdown files, up to 20 MB each and 100 MB in total.
           </p>
         </div>
         <input
           ref={fileInput}
           type="file"
-          accept=".txt,.md,.markdown"
+          accept=".pdf,.txt,.md,.markdown"
           aria-label="Document file"
           className="hidden"
           onChange={(event) => {
@@ -277,8 +287,21 @@ export function DocumentLibrary() {
                       newVersion={document.newVersion}
                     />
                   )}
+                  {document.unsearchablePages.length > 0 && (
+                    <p className="text-muted-foreground">
+                      {describeUnsearchablePages(document.unsearchablePages)}
+                    </p>
+                  )}
                 </TableCell>
-                <TableCell>{statusBadges[document.status]}</TableCell>
+                <TableCell>
+                  {statusBadges[document.status]}
+                  {document.pageCount && (
+                    <span className="ml-2 text-muted-foreground">
+                      {document.pageCount}{" "}
+                      {document.pageCount === 1 ? "page" : "pages"}
+                    </span>
+                  )}
+                </TableCell>
                 <TableCell className="text-muted-foreground">
                   Version {document.version} ·{" "}
                   {document.version === 1 ? "uploaded" : "updated"}{" "}
