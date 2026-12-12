@@ -98,3 +98,20 @@ export async function listMessages(userId: string, threadId: string) {
   );
   return rows;
 }
+
+export async function listThreads(userId: string) {
+  const { rows } = await pool.query<{ id: string; title: string }>(
+    `SELECT "id", "title" FROM "thread" WHERE "user_id" = $1
+     ORDER BY "created_at" DESC`,
+    [userId],
+  );
+  return rows;
+}
+
+export async function deleteThread(userId: string, threadId: string) {
+  const { rowCount } = await pool.query(
+    `DELETE FROM "thread" WHERE "user_id" = $1 AND "id" = $2`,
+    [userId, threadId],
+  );
+  return rowCount === 1;
+}

@@ -50,3 +50,15 @@ export function getThread(cookie: string | undefined, threadId: string) {
     .get(`/api/threads/${threadId}`)
     .set("Cookie", cookie ?? "");
 }
+
+export function listThreads(cookie: string | undefined) {
+  return request(app)
+    .get("/api/threads")
+    .set("Cookie", cookie ?? "");
+}
+
+export function deleteThread(cookie: string | undefined, threadId: string) {
+  return request(app)
+    .delete(`/api/threads/${threadId}`)
+    .set("Cookie", cookie ?? "");
+}
