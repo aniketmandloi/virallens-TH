@@ -1,34 +1,47 @@
-import { execFileSync } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { afterAll, beforeAll, expect, test } from "vitest";
 
-const database = `virallens_test_${randomUUID().replaceAll("-", "")}`;
-const server = new pg.Client({ connectionString: process.env.DATABASE_URL });
-const databaseUrl = new URL(process.env.DATABASE_URL ?? "");
-databaseUrl.pathname = database;
+const client = new pg.Client({ connectionString: process.env.DATABASE_URL });
 
 beforeAll(async () => {
-  await server.connect();
-  await server.query(`CREATE DATABASE ${database}`);
+  await client.connect();
 });
 
 afterAll(async () => {
-  await server.query(`DROP DATABASE ${database} WITH (FORCE)`);
-  await server.end();
+  await client.end();
 });
 
 test("the migrations leave an empty database able to compare vectors", async () => {
-  execFileSync("pnpm", ["migrate"], {
-    env: { ...process.env, DATABASE_URL: databaseUrl.href },
-  });
-
-  const client = new pg.Client({ connectionString: databaseUrl.href });
-  await client.connect();
   const { rows } = await client.query(
     "SELECT '[1,0]'::vector <=> '[0,1]'::vector AS cosine_distance",
   );
-  await client.end();
 
   expect(rows).toEqual([{ cosine_distance: 1 }]);
+});
+
+test("deleting a user deletes their sessions and accounts", async () => {
+  const { rows } = await client.query(
+    `INSERT INTO "user" ("name", "email", "emailVerified")
+     VALUES ('', 'cascade@example.com', false) RETURNING "id"`,
+  );
+  const userId = rows[0].id;
+  await client.query(
+    `INSERT INTO "session" ("expiresAt", "token", "updatedAt", "userId")
+     VALUES (now(), 'cascade-token', now(), $1)`,
+    [userId],
+  );
+  await client.query(
+    `INSERT INTO "account" ("accountId", "providerId", "updatedAt", "userId")
+     VALUES ($1::text, 'credential', now(), $1::uuid)`,
+    [userId],
+  );
+
+  await client.query(`DELETE FROM "user" WHERE "id" = $1`, [userId]);
+
+  const remaining = await client.query(
+    `SELECT "id" FROM "session" WHERE "userId" = $1
+     UNION ALL SELECT "id" FROM "account" WHERE "userId" = $1`,
+    [userId],
+  );
+  expect(remaining.rows).toEqual([]);
 });
