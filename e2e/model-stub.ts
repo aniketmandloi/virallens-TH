@@ -29,10 +29,13 @@ function findPassages(prompt: string) {
   }));
 }
 
-// Quotes every passage, and makes three questions from their first words.
+// Quotes three excerpts, and makes three questions from the passages' first words.
 function describeDocument(prompt: string) {
   const passages = findPassages(prompt);
-  const sentences = passages.map(({ number, text }) => `${text} [${number}]`);
+  const sentences = [0, 1, 2].map((index) => {
+    const { number, text } = passages[index % passages.length];
+    return `${text.replace(/[.!?]+$/, "")} [${number}].`;
+  });
   const questions = [1, 2, 3].map((part) => {
     const { text } = passages[part % passages.length];
     return `Part ${part}: ${text.split(/\s+/).slice(0, 6).join(" ")}?`;
