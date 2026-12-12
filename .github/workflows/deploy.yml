@@ -80,7 +80,8 @@ jobs:
           echo "::error::$WEB_ORIGIN/api/health reports '$commit', expected $GITHUB_SHA"
           exit 1
       - run: pnpm exec playwright install --with-deps chromium
-      - name: Run the smoke test against the deployed URL
+      # The other tests use the free model allowance, which the deployment needs for its users.
+      - name: Run the smoke and sign-in tests against the deployed URL
         env:
           COMMIT_SHA: ${{ github.sha }}
-        run: pnpm test:e2e
+        run: pnpm test:e2e smoke auth
