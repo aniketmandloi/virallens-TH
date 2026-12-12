@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -108,7 +109,7 @@ export function ThreadSidebar() {
 
   return (
     <nav aria-label="Chats" className="flex flex-col gap-4 text-sm">
-      <Link href="/" className={buttonVariants({ variant: "outline" })}>
+      <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>
         New chat
       </Link>
       {loadFailed && (

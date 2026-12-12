@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -68,7 +69,10 @@ export function NewChat({
               Upload a document first. You can ask questions as soon as it is
               ready.
             </p>
-            <Link href="/documents" className={buttonVariants({ size: "lg" })}>
+            <Link
+              href="/documents"
+              className={cn(buttonVariants({ size: "lg" }))}
+            >
               Upload a document
             </Link>
           </>

@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -226,7 +227,7 @@ export function DocumentDetails({ documentId }: { documentId: string }) {
               href={`/api/documents/${document.id}/versions/${document.versionId}/file`}
               target="_blank"
               rel="noreferrer"
-              className={buttonVariants({ variant: "outline" })}
+              className={cn(buttonVariants({ variant: "outline" }))}
             >
               Open file
             </a>
