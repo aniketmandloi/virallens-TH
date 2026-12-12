@@ -6,6 +6,7 @@ export default defineConfig({
       APP_ENV: "test",
       BETTER_AUTH_SECRET: "only-for-tests-0123456789-abcdefghij",
       BETTER_AUTH_URL: "http://api.test",
+      BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_test_secret",
       COMMIT_SHA: "test-commit",
       LLM_API_KEY: "only-for-tests",
       LLM_BASE_URL: "http://models.test",
