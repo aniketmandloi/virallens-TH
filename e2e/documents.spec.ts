@@ -40,7 +40,10 @@ test("a user uploads a Markdown file, sees it become ready and opens it", async 
   processingShown.resolve();
   await expect(row.getByText("Ready")).toBeVisible({ timeout: 30_000 });
 
-  const fileUrl = await row.getByRole("link").getAttribute("href");
+  await row.getByRole("link").click();
+  const fileUrl = await page
+    .getByRole("link", { name: "Open file" })
+    .getAttribute("href");
   const file = await page.request.get(fileUrl ?? "");
   expect(await file.text()).toBe(contents);
 });

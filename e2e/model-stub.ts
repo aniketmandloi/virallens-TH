@@ -19,15 +19,34 @@ function findWords(text: string) {
   return new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu));
 }
 
+function findPassages(prompt: string) {
+  return [
+    ...prompt.matchAll(/<passage number="(\d+)">\n(.*?)\n<\/passage>/gs),
+  ].map(([, number, passage]) => ({
+    number,
+    passage,
+    text: passage.split("\n\n").slice(1).join("\n\n"),
+  }));
+}
+
+// Quotes every passage, and makes three questions from their first words.
+function describeDocument(prompt: string) {
+  const passages = findPassages(prompt);
+  const sentences = passages.map(({ number, text }) => `${text} [${number}]`);
+  const questions = [1, 2, 3].map((part) => {
+    const { text } = passages[part % passages.length];
+    return `Part ${part}: ${text.split(/\s+/).slice(0, 6).join(" ")}?`;
+  });
+  return ["OVERVIEW:", ...sentences, "QUESTIONS:", ...questions].join("\n");
+}
+
 // Quotes the passage that shares the most words with the question.
 function reply(prompt: string) {
   const question = findWords(prompt.split("\n\nQuestion: ").at(-1) ?? "");
-  const [best] = [
-    ...prompt.matchAll(/<passage number="(\d+)">\n(.*?)\n<\/passage>/gs),
-  ]
-    .map(([, number, passage]) => ({
+  const [best] = findPassages(prompt)
+    .map(({ number, passage, text }) => ({
       number,
-      text: passage.split("\n\n").slice(1).join("\n\n"),
+      text,
       sharedWords: [...findWords(passage)].filter((word) => question.has(word))
         .length,
     }))
@@ -73,7 +92,9 @@ async function answer(request: IncomingMessage) {
             content:
               model === process.env.MODEL_REWRITE
                 ? rewrite(prompt)
-                : reply(prompt),
+                : messages[0]?.content.includes("OVERVIEW:")
+                  ? describeDocument(prompt)
+                  : reply(prompt),
           },
         },
       ],

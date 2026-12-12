@@ -24,7 +24,10 @@ test("a user with a document and a chat deletes their account and cannot sign in
   });
   const row = page.getByRole("row", { name: "handbook.md" });
   await expect(row.getByText("Ready")).toBeVisible({ timeout: 30_000 });
-  const fileUrl = await row.getByRole("link").getAttribute("href");
+  await row.getByRole("link").click();
+  const fileUrl = await page
+    .getByRole("link", { name: "Open file" })
+    .getAttribute("href");
 
   await page.getByRole("link", { name: "Chat", exact: true }).click();
   await page

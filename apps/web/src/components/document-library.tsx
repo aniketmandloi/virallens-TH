@@ -1,6 +1,7 @@
 "use client";
 
 import { put, type HandleUploadBody } from "@vercel/blob/client";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DeleteDocumentDialog } from "@/components/delete-document-dialog";
 import { SameNameDialog } from "@/components/same-name-dialog";
@@ -21,7 +22,7 @@ type VersionState = {
   failureReason: string | null;
 };
 
-type DocumentSummary = VersionState & {
+export type DocumentSummary = VersionState & {
   id: string;
   name: string;
   versionId: string;
@@ -33,7 +34,7 @@ type DocumentSummary = VersionState & {
   citingReplies: number;
 };
 
-const statusBadges = {
+export const statusBadges = {
   processing: <Badge variant="secondary">Processing</Badge>,
   ready: <Badge>Ready</Badge>,
   failed: <Badge variant="destructive">Failed</Badge>,
@@ -41,10 +42,15 @@ const statusBadges = {
 
 const listFormat = new Intl.ListFormat("en-GB");
 
-function describeUnsearchablePages(pages: number[]) {
+export function describeUnsearchablePages(pages: number[]) {
   return pages.length === 1
     ? `Page ${pages[0]} has no text and can't be searched`
     : `Pages ${listFormat.format(pages.map(String))} have no text and can't be searched`;
+}
+
+export function describeVersion({ version, updatedAt }: DocumentSummary) {
+  const date = new Date(updatedAt).toLocaleDateString();
+  return `Version ${version} · ${version === 1 ? "uploaded" : "updated"} ${date}`;
 }
 
 const unexpectedError = "Could not upload the file. Try again.";
@@ -89,7 +95,7 @@ export async function fetchDocuments() {
   return documents;
 }
 
-function NewVersionNote({
+export function NewVersionNote({
   currentVersion,
   newVersion: { version, status, failureReason },
 }: {
@@ -265,20 +271,12 @@ export function DocumentLibrary() {
             {documents.map((document) => (
               <TableRow key={document.id}>
                 <TableCell className="whitespace-normal">
-                  {document.status === "ready" ? (
-                    <a
-                      href={`/api/documents/${document.id}/versions/${document.versionId}/file`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="font-medium break-all underline-offset-4 hover:underline"
-                    >
-                      {document.name}
-                    </a>
-                  ) : (
-                    <span className="font-medium break-all">
-                      {document.name}
-                    </span>
-                  )}
+                  <Link
+                    href={`/documents/${document.id}`}
+                    className="font-medium break-all underline-offset-4 hover:underline"
+                  >
+                    {document.name}
+                  </Link>
                   {document.failureReason && (
                     <p className="text-destructive">{document.failureReason}</p>
                   )}
@@ -304,9 +302,7 @@ export function DocumentLibrary() {
                   )}
                 </TableCell>
                 <TableCell className="text-muted-foreground">
-                  Version {document.version} ·{" "}
-                  {document.version === 1 ? "uploaded" : "updated"}{" "}
-                  {new Date(document.updatedAt).toLocaleDateString()}
+                  {describeVersion(document)}
                 </TableCell>
                 <TableCell>
                   <div className="flex gap-2">

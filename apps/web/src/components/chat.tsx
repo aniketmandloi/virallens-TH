@@ -21,7 +21,7 @@ export type Thread = {
 
 const unexpectedError = "Could not answer the question. Try again.";
 
-async function postQuestion(
+export async function postQuestion(
   endpoint: string,
   question: string,
   documentIds?: string[],
