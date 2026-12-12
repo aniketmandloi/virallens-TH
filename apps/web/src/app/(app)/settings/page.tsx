@@ -1,12 +1,6 @@
 import type { Metadata } from "next";
 import { DeleteAccountDialog } from "@/components/delete-account-dialog";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -19,12 +13,12 @@ export default function Settings() {
           <CardTitle>
             <h2>Delete account</h2>
           </CardTitle>
-          <CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col items-start gap-4">
+          <p className="text-muted-foreground">
             This removes your account, your documents and their files, and your
             chats. It cannot be undone.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+          </p>
           <DeleteAccountDialog />
         </CardContent>
       </Card>
