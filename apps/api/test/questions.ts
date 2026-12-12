@@ -38,11 +38,12 @@ export function ask(
   cookie: string | undefined,
   question: unknown,
   threadId?: string,
+  documentIds?: unknown,
 ) {
   return request(app)
     .post(threadId ? `/api/threads/${threadId}/messages` : "/api/threads")
     .set("Cookie", cookie ?? "")
-    .send({ question });
+    .send({ question, documentIds });
 }
 
 export function getThread(cookie: string | undefined, threadId: string) {

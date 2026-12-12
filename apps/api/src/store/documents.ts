@@ -99,6 +99,14 @@ export async function findFile(
   return rows.at(0);
 }
 
+export async function ownsDocuments(userId: string, documentIds: string[]) {
+  const { rowCount } = await pool.query(
+    `SELECT 1 FROM "document" WHERE "user_id" = $1 AND "id" = ANY($2)`,
+    [userId, documentIds],
+  );
+  return rowCount === new Set(documentIds).size;
+}
+
 export async function markVersionFailed(
   userId: string,
   versionId: string,

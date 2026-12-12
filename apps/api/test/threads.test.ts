@@ -12,6 +12,7 @@ import {
   getThread,
   listThreads,
 } from "./questions.ts";
+import { listDocuments } from "./uploads.ts";
 
 vi.mock("../src/files.ts");
 vi.mock("../src/models.ts", async (importOriginal) => ({
@@ -263,6 +264,61 @@ test("a follow-up is rewritten from the last 3 turns without removed replies", a
       "Last question: annual leave five",
     ].join("\n"),
   );
+});
+
+test("a filtered thread only ever cites the chosen documents", async () => {
+  const { cookie } = await signUp();
+  await addDocument(cookie, "handbook.md", "Annual leave is 25 days");
+  const [chosen] = await listDocuments(cookie);
+  await addDocument(cookie, "contract.md", "Annual leave days");
+  stubRewrites("annual leave days");
+
+  const { body: thread } = await ask(cookie, "annual leave days", undefined, [
+    chosen.id,
+  ]);
+  const { body: followUp } = await ask(cookie, "and now?", thread.id);
+
+  expect((await getThread(cookie, thread.id)).body.documentFilter).toEqual([
+    chosen.id,
+  ]);
+  for (const { messages } of [thread, followUp]) {
+    expect(messages[1].status).toBe("answer");
+    expect(messages[1].citations).toMatchObject([{ documentId: chosen.id }]);
+  }
+  expect(lastPrompt("answer-model")).not.toContain("contract.md");
+});
+
+test("a thread whose chosen document was deleted refuses instead of searching the others", async () => {
+  const { cookie } = await signUp();
+  await addDocument(cookie, "handbook.md", "Annual leave is 25 days");
+  const [chosen] = await listDocuments(cookie);
+  await addDocument(cookie, "contract.md", "Annual leave days");
+  stubRewrites();
+  const { body: thread } = await ask(cookie, "annual leave days", undefined, [
+    chosen.id,
+  ]);
+  await pool.query(`DELETE FROM "document" WHERE "id" = $1`, [chosen.id]);
+
+  const response = await ask(cookie, "annual leave days", thread.id);
+
+  expect(response.body.messages[1]).toMatchObject({
+    status: "refusal",
+    citations: [],
+  });
+});
+
+test.each([
+  [[], 400],
+  ["all", 400],
+  [["1"], 404],
+  [[randomUUID()], 404],
+])("%j is not a choice of documents", async (documentIds, status) => {
+  const { cookie } = await signUp();
+
+  const response = await ask(cookie, "leave", undefined, documentIds);
+
+  expect(response.status).toBe(status);
+  expect((await listThreads(cookie)).body.threads).toEqual([]);
 });
 
 test("threads are listed newest first, and a deleted one is gone with its messages", async () => {
