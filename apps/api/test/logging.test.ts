@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import express from "express";
 import request from "supertest";
 import { expect, test, vi } from "vitest";
@@ -49,4 +50,29 @@ test("an unhandled error logs its stack and hides it from the caller", async () 
       msg: "unhandled error",
     },
   ]);
+});
+
+test("signing up twice with one email logs neither the email nor the password", async () => {
+  const account = {
+    name: "",
+    email: `${randomUUID()}@example.com`,
+    password: "correct horse",
+  };
+  const logs = captureLogs();
+  const consoleCalls = [
+    vi.spyOn(console, "log"),
+    vi.spyOn(console, "warn"),
+    vi.spyOn(console, "error"),
+  ];
+
+  await request(app).post("/api/auth/sign-up/email").send(account);
+  const repeat = await request(app)
+    .post("/api/auth/sign-up/email")
+    .send(account);
+
+  expect(repeat.status).toBe(422);
+  expect(JSON.stringify(logs())).not.toMatch(
+    new RegExp(`${account.email}|${account.password}`),
+  );
+  for (const call of consoleCalls) expect(call).not.toHaveBeenCalled();
 });

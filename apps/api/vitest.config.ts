@@ -2,7 +2,16 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   test: {
-    env: { APP_ENV: "test", COMMIT_SHA: "test-commit" },
+    env: {
+      APP_ENV: "test",
+      BETTER_AUTH_SECRET: "only-for-tests-0123456789-abcdefghij",
+      BETTER_AUTH_URL: "http://api.test",
+      COMMIT_SHA: "test-commit",
+      // Better Auth skips its origin check when either of these says "test".
+      NODE_ENV: "production",
+      TEST: "",
+      WEB_ORIGIN: "http://web.test",
+    },
     globalSetup: "test/database.ts",
     restoreMocks: true,
   },
