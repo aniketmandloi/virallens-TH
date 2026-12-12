@@ -24,7 +24,10 @@ This repo uses the AStack workflow: plans, specs, and work items live in GitHub 
   text, questions or answers.
 - Migrations are SQL files in `apps/api/migrations`, prefixed with a millisecond timestamp. They
   only add things, so the previous build keeps working.
-- API tests are in `apps/api/test` and use a real Postgres (`apps/api/test/migrations.test.ts`).
+- Every api route registered after `requireSession` (`apps/api/src/index.ts`) and every page not
+  excluded in `apps/web/src/proxy.ts` needs a session.
+- API tests are in `apps/api/test` and share a migrated throwaway Postgres database
+  (`apps/api/test/database.ts`).
   End-to-end tests are in `e2e`.
 - Add UI components with `pnpm dlx shadcn add` in `apps/web`, then delete the exports nothing
   uses (`apps/web/src/components/ui/card.tsx`).
