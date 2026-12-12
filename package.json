@@ -8,6 +8,7 @@
     "format:check": "prettier --check .",
     "knip": "knip",
     "lint": "eslint --max-warnings 0 .",
+    "test": "pnpm --recursive test",
     "typecheck": "pnpm --recursive typecheck"
   },
   "devDependencies": {

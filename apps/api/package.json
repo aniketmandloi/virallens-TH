@@ -1,0 +1,26 @@
+{
+  "name": "api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=../../.env --watch src/listen.ts",
+    "start": "node --env-file-if-exists=../../.env src/listen.ts",
+    "test": "node --env-file-if-exists=../../.env node_modules/vitest/vitest.mjs run",
+    "typecheck": "tsc"
+  },
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "express": "5.3.0",
+    "pino": "10.4.0"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.5",
+    "@types/supertest": "^7.2.1",
+    "supertest": "7.3.2",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}
