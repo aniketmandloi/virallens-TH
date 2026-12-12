@@ -23,8 +23,12 @@ test("a user asks about a DOCX file and reads the cited passage in a panel", asy
     .getByRole("textbox", { name: "Question" })
     .fill("How many days per year is the annual leave entitlement?");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
-  await page.getByRole("button", { name: "handbook.docx" }).click();
+  await expect(page).toHaveURL(/\/threads\/[\da-f-]{36}$/);
+  await page
+    .getByRole("button", { name: "handbook.docx" })
+    .filter({ hasText: "Version 1" })
+    .click();
   const passage = page.getByRole("dialog", { name: "handbook.docx" });
-  await expect(passage).toContainText("Entitlement");
+  await expect(passage.getByText("Entitlement", { exact: true })).toBeVisible();
   await expect(passage).toContainText("Annual leave | 25");
 });
