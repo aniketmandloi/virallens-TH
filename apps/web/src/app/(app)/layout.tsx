@@ -1,21 +1,11 @@
-import Link from "next/link";
+import { AppNav } from "@/components/app-nav";
 import { SignOutButton } from "@/components/sign-out-button";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <>
-      <header className="flex items-center justify-between border-b px-6 py-3">
-        <nav className="flex gap-6 text-sm font-medium">
-          <Link href="/" className="hover:underline">
-            Chat
-          </Link>
-          <Link href="/documents" className="hover:underline">
-            Documents
-          </Link>
-          <Link href="/settings" className="hover:underline">
-            Settings
-          </Link>
-        </nav>
+      <header className="mx-auto flex w-full max-w-page flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-4 sm:px-6">
+        <AppNav />
         <SignOutButton />
       </header>
       {children}

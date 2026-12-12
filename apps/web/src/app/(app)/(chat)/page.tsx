@@ -3,7 +3,7 @@ import { NewChat } from "@/components/new-chat";
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-6 pt-6">
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 pt-6 sm:px-8 sm:pt-10">
       <Suspense>
         {searchParams.then(({ document }) => {
           const documentId =
