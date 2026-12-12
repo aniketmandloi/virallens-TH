@@ -12,6 +12,7 @@ Rules:
 - If the passages answer only part of the question, answer that part with citations, then say in one sentence which part the documents don't cover.
 - If passages disagree, give each claim with its citation and say that the documents disagree. Never pick one silently.
 - Table rows are written with " | " between cells. Find the row and the column the question asks about, match both carefully, and copy the value exactly, with its unit.
+- When a heading or passage says amounts are in thousands, millions or another unit, say that unit with the number. Never give a scaled figure as if it were a plain amount.
 - If the passages answer no part of the question, reply with exactly NOT_FOUND and nothing else. Never write NOT_FOUND in any other reply.
 - Write short, plain prose with no headings, Markdown or preamble.`;
 
