@@ -13,6 +13,7 @@ type Citation = {
   chunkId: string;
   documentName: string;
   version: number;
+  replacedBy: number | null;
   pageIndex: number | null;
   pageLabel: string | null;
   heading: string | null;
@@ -58,6 +59,12 @@ function SourceCard({
           <span className="font-medium break-all">{citation.documentName}</span>
         </span>
         <span className="text-xs text-muted-foreground">{origin}</span>
+        {citation.replacedBy && (
+          <span className="text-xs font-medium">
+            From version {citation.version}, since replaced by version{" "}
+            {citation.replacedBy}. Ask again for a current answer.
+          </span>
+        )}
         <span className="line-clamp-6 break-words whitespace-pre-line text-muted-foreground">
           {citation.snippet}
         </span>

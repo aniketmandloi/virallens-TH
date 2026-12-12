@@ -3,6 +3,7 @@
 import { put, type HandleUploadBody } from "@vercel/blob/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DeleteDocumentDialog } from "@/components/delete-document-dialog";
+import { SameNameDialog } from "@/components/same-name-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,13 +15,19 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-type DocumentSummary = {
+type VersionState = {
+  version: number;
+  status: "processing" | "ready" | "failed";
+  failureReason: string | null;
+};
+
+type DocumentSummary = VersionState & {
   id: string;
   name: string;
   versionId: string;
-  status: "processing" | "ready" | "failed";
-  failureReason: string | null;
-  createdAt: string;
+  updatedAt: string;
+  // A later upload that hasn't replaced the version above.
+  newVersion: VersionState | null;
   citingReplies: number;
 };
 
@@ -37,6 +44,7 @@ async function requestUploadToken(
   versionId: string,
   pathname: string,
   file: File,
+  documentId?: string,
 ): Promise<{ clientToken?: string; error?: string }> {
   const body: HandleUploadBody = {
     type: "blob.generate-client-token",
@@ -44,6 +52,7 @@ async function requestUploadToken(
       pathname,
       clientPayload: JSON.stringify({
         versionId,
+        documentId,
         fileName: file.name,
         sizeBytes: file.size,
       }),
@@ -70,8 +79,34 @@ export async function fetchDocuments() {
   return documents;
 }
 
+function NewVersionNote({
+  currentVersion,
+  newVersion: { version, status, failureReason },
+}: {
+  currentVersion: number;
+  newVersion: VersionState;
+}) {
+  return status === "failed" ? (
+    <p className="text-destructive">
+      Version {version} failed: {failureReason} Answers still come from version{" "}
+      {currentVersion}.
+    </p>
+  ) : (
+    <p className="text-muted-foreground">
+      Processing version {version}. Until it is ready, answers come from version{" "}
+      {currentVersion}.
+    </p>
+  );
+}
+
 export function DocumentLibrary() {
   const fileInput = useRef<HTMLInputElement>(null);
+  // The document that the next chosen file is a new version of, if any.
+  const versionedDocumentId = useRef<string>(undefined);
+  const [sameName, setSameName] = useState<{
+    file: File;
+    document: DocumentSummary;
+  } | null>(null);
   const [documents, setDocuments] = useState<DocumentSummary[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -86,7 +121,10 @@ export function DocumentLibrary() {
     void fetchDocuments().then(showDocuments);
   }, [showDocuments]);
 
-  const isProcessing = documents?.some(({ status }) => status === "processing");
+  const isProcessing = documents?.some(
+    ({ status, newVersion }) =>
+      status === "processing" || newVersion?.status === "processing",
+  );
   useEffect(() => {
     if (!isProcessing) return;
     const timer = setInterval(
@@ -96,7 +134,20 @@ export function DocumentLibrary() {
     return () => clearInterval(timer);
   }, [isProcessing, showDocuments]);
 
-  async function uploadDocument(file: File) {
+  function chooseFile(documentId?: string) {
+    versionedDocumentId.current = documentId;
+    fileInput.current?.click();
+  }
+
+  function handleChosenFile(file: File) {
+    const documentId = versionedDocumentId.current;
+    const document = documents?.find(({ name }) => name === file.name);
+    if (!documentId && document) setSameName({ file, document });
+    else void uploadDocument(file, documentId);
+  }
+
+  async function uploadDocument(file: File, documentId?: string) {
+    setSameName(null);
     setIsUploading(true);
     setUploadError(null);
     const versionId = crypto.randomUUID();
@@ -105,6 +156,7 @@ export function DocumentLibrary() {
       versionId,
       pathname,
       file,
+      documentId,
     );
     if (!clientToken) {
       setUploadError(error ?? unexpectedError);
@@ -145,17 +197,24 @@ export function DocumentLibrary() {
             const file = event.target.files?.[0];
             // Cleared so that choosing the same file again is a change.
             event.target.value = "";
-            if (file) void uploadDocument(file);
+            if (file) handleChosenFile(file);
           }}
         />
-        <Button
-          size="lg"
-          disabled={isUploading}
-          onClick={() => fileInput.current?.click()}
-        >
+        <Button size="lg" disabled={isUploading} onClick={() => chooseFile()}>
           {isUploading ? "Uploading…" : "Upload document"}
         </Button>
       </div>
+
+      {sameName && (
+        <SameNameDialog
+          name={sameName.document.name}
+          onNewVersion={() =>
+            void uploadDocument(sameName.file, sameName.document.id)
+          }
+          onSeparateDocument={() => void uploadDocument(sameName.file)}
+          onCancel={() => setSameName(null)}
+        />
+      )}
 
       {uploadError && (
         <p role="alert" className="text-sm text-destructive">
@@ -185,7 +244,7 @@ export function DocumentLibrary() {
             <TableRow>
               <TableHead className="w-full">Name</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead>Uploaded</TableHead>
+              <TableHead>Version</TableHead>
               <TableHead>
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -212,18 +271,36 @@ export function DocumentLibrary() {
                   {document.failureReason && (
                     <p className="text-destructive">{document.failureReason}</p>
                   )}
+                  {document.newVersion && (
+                    <NewVersionNote
+                      currentVersion={document.version}
+                      newVersion={document.newVersion}
+                    />
+                  )}
                 </TableCell>
                 <TableCell>{statusBadges[document.status]}</TableCell>
                 <TableCell className="text-muted-foreground">
-                  {new Date(document.createdAt).toLocaleDateString()}
+                  Version {document.version} ·{" "}
+                  {document.version === 1 ? "uploaded" : "updated"}{" "}
+                  {new Date(document.updatedAt).toLocaleDateString()}
                 </TableCell>
                 <TableCell>
-                  <DeleteDocumentDialog
-                    document={document}
-                    onDeleted={async () =>
-                      showDocuments(await fetchDocuments())
-                    }
-                  />
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={isUploading}
+                      onClick={() => chooseFile(document.id)}
+                    >
+                      Upload new version
+                    </Button>
+                    <DeleteDocumentDialog
+                      document={document}
+                      onDeleted={async () =>
+                        showDocuments(await fetchDocuments())
+                      }
+                    />
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
