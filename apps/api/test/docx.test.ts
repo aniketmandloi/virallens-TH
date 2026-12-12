@@ -1,14 +1,12 @@
-import { readFile } from "node:fs/promises";
 import { expect, test } from "vitest";
 import { extractDocx } from "../src/extraction/docx.ts";
 import { UnprocessableFileError } from "../src/extraction/section.ts";
-
-const handbook = new URL("fixtures/handbook.docx", import.meta.url);
+import { readFixture } from "./fixtures.ts";
 
 test("a DOCX file is split by heading, with each table row on one line", async () => {
   const section = { pageIndex: null, pageLabel: null };
 
-  expect(await extractDocx(await readFile(handbook))).toEqual({
+  expect(await extractDocx(await readFixture("handbook.docx"))).toEqual({
     sections: [
       {
         ...section,
@@ -33,7 +31,7 @@ test("a DOCX file is split by heading, with each table row on one line", async (
 });
 
 test("a DOCX file that is cut short is refused as damaged", async () => {
-  const file = await readFile(handbook);
+  const file = await readFixture("handbook.docx");
 
   await expect(
     extractDocx(file.subarray(0, file.length / 2)),
