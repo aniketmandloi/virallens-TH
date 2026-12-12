@@ -2,6 +2,7 @@
 
 import { put, type HandleUploadBody } from "@vercel/blob/client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DeleteDocumentDialog } from "@/components/delete-document-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,6 +21,7 @@ type DocumentSummary = {
   status: "processing" | "ready" | "failed";
   failureReason: string | null;
   createdAt: string;
+  citingReplies: number;
 };
 
 const statusBadges = {
@@ -184,6 +186,9 @@ export function DocumentLibrary() {
               <TableHead className="w-full">Name</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Uploaded</TableHead>
+              <TableHead>
+                <span className="sr-only">Actions</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -211,6 +216,14 @@ export function DocumentLibrary() {
                 <TableCell>{statusBadges[document.status]}</TableCell>
                 <TableCell className="text-muted-foreground">
                   {new Date(document.createdAt).toLocaleDateString()}
+                </TableCell>
+                <TableCell>
+                  <DeleteDocumentDialog
+                    document={document}
+                    onDeleted={async () =>
+                      showDocuments(await fetchDocuments())
+                    }
+                  />
                 </TableCell>
               </TableRow>
             ))}
