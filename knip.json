@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
-    ".": { "entry": ["e2e/model-stub.ts"] }
+    ".": { "entry": ["e2e/*-stub.ts", "e2e/blob-fetch.ts"] }
   }
 }
