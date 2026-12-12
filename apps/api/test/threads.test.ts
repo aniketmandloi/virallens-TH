@@ -183,6 +183,88 @@ test("a question in a saved thread is added after the earlier ones", async () =>
   ]);
 });
 
+// The rewrite model gives each of these replies in turn. The answer model always cites [1].
+function stubRewrites(...replies: string[]) {
+  vi.mocked(completeChat).mockImplementation(async (model) =>
+    model === "rewrite-model" ? (replies.shift() ?? "") : "It is 25 days [1].",
+  );
+}
+
+function lastPrompt(model: string) {
+  const prompts = vi
+    .mocked(completeChat)
+    .mock.calls.filter(([calledModel]) => calledModel === model);
+  return prompts.at(-1)?.[1].at(-1)?.content;
+}
+
+test("a follow-up is searched and answered as a standalone question, and kept in the user's words", async () => {
+  const { cookie } = await signUp();
+  await addDocument(cookie, "handbook.md", "Annual leave is 25 days");
+  stubRewrites('"annual leave days before"');
+  const { body: thread } = await ask(cookie, "annual leave");
+
+  const response = await ask(cookie, "and before?", thread.id);
+
+  expect(lastPrompt("rewrite-model")).toBe(
+    "Conversation:\nUser: annual leave\nAssistant: It is 25 days.\n\nLast question: and before?",
+  );
+  expect(embedTexts).toHaveBeenLastCalledWith(["annual leave days before"]);
+  expect(lastPrompt("answer-model")).toContain(
+    "Question: annual leave days before",
+  );
+  expect(response.body.messages).toMatchObject([
+    { text: "and before?" },
+    { status: "answer" },
+  ]);
+});
+
+test.each(["", " ", "a".repeat(2001)])(
+  "unusable rewrite %# falls back to the user's question",
+  async (rewrite) => {
+    const { cookie } = await signUp();
+    await addDocument(cookie, "handbook.md", "Annual leave is 25 days");
+    stubRewrites(rewrite);
+    const { body: thread } = await ask(cookie, "annual leave");
+
+    await ask(cookie, "leave days", thread.id);
+
+    expect(embedTexts).toHaveBeenLastCalledWith(["leave days"]);
+  },
+);
+
+test("a follow-up is rewritten from the last 3 turns without removed replies", async () => {
+  const { cookie } = await signUp();
+  await addDocument(cookie, "handbook.md", "Annual leave is 25 days");
+  stubRewrites();
+  const { body: thread } = await ask(cookie, "annual leave one");
+  await ask(cookie, "annual leave two", thread.id);
+  const { body: removedTurn } = await ask(
+    cookie,
+    "annual leave three",
+    thread.id,
+  );
+  await ask(cookie, "annual leave four", thread.id);
+  await pool.query(
+    `UPDATE "message" SET "status" = 'removed', "text" = '' WHERE "id" = $1`,
+    [removedTurn.messages[1].id],
+  );
+
+  await ask(cookie, "annual leave five", thread.id);
+
+  expect(lastPrompt("rewrite-model")).toBe(
+    [
+      "Conversation:",
+      "User: annual leave two",
+      "Assistant: It is 25 days.",
+      "User: annual leave three",
+      "User: annual leave four",
+      "Assistant: It is 25 days.",
+      "",
+      "Last question: annual leave five",
+    ].join("\n"),
+  );
+});
+
 test("threads are listed newest first, and a deleted one is gone with its messages", async () => {
   const { cookie } = await signUp();
   const { body: older } = await ask(cookie, "older");

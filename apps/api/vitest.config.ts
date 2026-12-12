@@ -11,6 +11,7 @@ export default defineConfig({
       LLM_API_KEY: "only-for-tests",
       LLM_BASE_URL: "http://models.test",
       MODEL_ANSWER: "answer-model",
+      MODEL_REWRITE: "rewrite-model",
       // Better Auth skips its origin check when either of these says "test".
       NODE_ENV: "production",
       RETRIEVAL_MIN_SCORE: "0.3",
