@@ -94,7 +94,7 @@ function joinLines(items: PositionedText[]) {
 }
 
 // The page's table titles and units, which every passage cut from the page needs: a figure without
-// its "in thousands" is wrong.
+// its "in thousands" is wrong. Units go first, where a shortened heading still shows them.
 function findHeading(text: string) {
   const lines = [...new Set(text.split("\n"))].filter(
     ({ length }) => length <= maxHeadingCharacters,
@@ -102,15 +102,12 @@ function findHeading(text: string) {
   const unitLines = lines.filter((line) => unitPattern.test(line));
   const titles = lines.filter((line) => titlePattern.test(line));
 
-  const separator = "; ";
-  const kept = new Set<string>();
-  let remaining = maxHeadingCharacters;
+  let heading = "";
   for (const line of new Set([...unitLines, ...titles])) {
-    if (line.length > remaining) continue;
-    kept.add(line);
-    remaining -= line.length + separator.length;
+    const extended = heading ? `${heading}; ${line}` : line;
+    if (extended.length <= maxHeadingCharacters) heading = extended;
   }
-  return lines.filter((line) => kept.has(line)).join(separator) || null;
+  return heading || null;
 }
 
 async function isScanned(page: PDFPageProxy, text: string) {

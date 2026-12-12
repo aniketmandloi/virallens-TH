@@ -68,6 +68,11 @@ function SourceCard({
           {citation.replacedBy}. Ask again for a current answer.
         </span>
       )}
+      {citation.pageIndex !== null && citation.heading && (
+        <span className="line-clamp-2 text-xs font-medium break-words">
+          {citation.heading}
+        </span>
+      )}
       <span className="line-clamp-6 break-words whitespace-pre-line text-muted-foreground">
         {citation.snippet}
       </span>

@@ -28,3 +28,16 @@ test("passages are numbered and described, and can't end their own quotation", (
     ].join("\n"),
   );
 });
+
+test("the system prompt distinguishes scales for counts and amounts", () => {
+  const [system] = buildAnswerPrompt("How much was the total?", [
+    makePassage(),
+  ]);
+
+  expect(system).toMatchObject({
+    role: "system",
+    content: expect.stringContaining(
+      "counts may use a different unit from amounts",
+    ),
+  });
+});
