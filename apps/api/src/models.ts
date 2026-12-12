@@ -1,4 +1,4 @@
-import OpenAI from "openai";
+import { OpenAI } from "openai";
 
 const client = new OpenAI({
   baseURL: process.env.LLM_BASE_URL,
