@@ -7,3 +7,19 @@ export const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 pool.on("error", (error) => {
   logger.error({ stack: error.stack }, "idle database connection failed");
 });
+
+export async function inTransaction(
+  work: (client: pg.PoolClient) => Promise<void>,
+) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await work(client);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}

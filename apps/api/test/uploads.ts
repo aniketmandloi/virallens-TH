@@ -37,3 +37,9 @@ export async function listDocuments(cookie: string | undefined) {
     .set("Cookie", cookie ?? "");
   return response.body.documents;
 }
+
+export function deleteDocument(cookie: string | undefined, documentId: string) {
+  return request(app)
+    .delete(`/api/documents/${documentId}`)
+    .set("Cookie", cookie ?? "");
+}

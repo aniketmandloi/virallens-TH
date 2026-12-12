@@ -55,7 +55,8 @@ async function storeVersion(
   );
 }
 
-// Leaves the version ready or failed. Throws only what the user's file didn't cause.
+// Leaves the version ready or failed, unless it was deleted meanwhile. Throws only what the
+// user's file didn't cause.
 export async function ingestVersion(
   userId: string,
   versionId: string,
@@ -67,11 +68,12 @@ export async function ingestVersion(
     const isExplained =
       error instanceof UnprocessableFileError ||
       error instanceof DailyLimitError;
-    await markVersionFailed(
+    const wasProcessing = await markVersionFailed(
       userId,
       versionId,
       isExplained ? error.message : unexpectedFailureReason,
     );
-    if (!(error instanceof UnprocessableFileError)) throw error;
+    if (wasProcessing && !(error instanceof UnprocessableFileError))
+      throw error;
   }
 }

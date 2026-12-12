@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { beforeAll, expect, test, vi } from "vitest";
-import { openFile } from "../src/files.ts";
+import { deleteFiles, openFile } from "../src/files.ts";
 import app from "../src/index.ts";
 import { completeChat, embedTexts } from "../src/models.ts";
 import { signUp } from "./accounts.ts";
@@ -13,7 +13,12 @@ import {
   getThread,
   listThreads,
 } from "./questions.ts";
-import { listDocuments, processVersion, requestToken } from "./uploads.ts";
+import {
+  deleteDocument,
+  listDocuments,
+  processVersion,
+  requestToken,
+} from "./uploads.ts";
 
 vi.mock("../src/files.ts");
 vi.mock("../src/models.ts", async (importOriginal) => ({
@@ -54,6 +59,12 @@ test("another user's file cannot be opened", async () => {
 
   expect((await openAs(owner)).status).toBe(200);
   expect((await openAs(stranger)).status).toBe(404);
+});
+
+test("another user's document cannot be deleted", async () => {
+  expect((await deleteDocument(stranger, documentId)).status).toBe(404);
+  expect(deleteFiles).not.toHaveBeenCalled();
+  expect(await listDocuments(owner)).toMatchObject([{ id: documentId }]);
 });
 
 test("another user's version id gets no upload token", async () => {
