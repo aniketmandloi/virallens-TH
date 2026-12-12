@@ -12,6 +12,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <Link href="/documents" className="hover:underline">
             Documents
           </Link>
+          <Link href="/settings" className="hover:underline">
+            Settings
+          </Link>
         </nav>
         <SignOutButton />
       </header>
