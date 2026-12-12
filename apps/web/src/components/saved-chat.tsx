@@ -15,6 +15,7 @@ export function SavedChat({ threadId }: { threadId: string }) {
       if (response?.ok) {
         setThread(await response.json());
       } else {
+        if (response?.status === 404) setThread(null);
         setError(
           response?.status === 404
             ? "This chat doesn't exist."
