@@ -10,11 +10,14 @@
     "knip": "knip",
     "lint": "eslint --max-warnings 0 .",
     "test": "pnpm --recursive test",
-    "typecheck": "pnpm --recursive typecheck"
+    "test:e2e": "node --env-file-if-exists=.env node_modules/@playwright/test/cli.js test",
+    "typecheck": "tsc && pnpm --recursive typecheck"
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5",
     "eslint": "10.17.0",
     "knip": "6.55.0",
     "prettier": "3.10.2",
