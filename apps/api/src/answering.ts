@@ -1,19 +1,21 @@
 import { checkCitations, toCitations } from "./citations.ts";
 import { logger } from "./logging.ts";
 import { completeChat, embedTexts } from "./models.ts";
+import { fitPassages, selectPassages } from "./passages.ts";
 import { buildAnswerPrompt, buildRewritePrompt } from "./prompt.ts";
 import { fuseRankings } from "./ranking.ts";
 import {
   findMatchingPassages,
+  findPageTexts,
   findSimilarPassages,
   type DocumentFilter,
+  type Passage,
 } from "./store/chunks.ts";
 import type { Message, Reply } from "./store/threads.ts";
 
 export const maxQuestionLength = 2000;
 const messagesPerTurn = 2;
 const maxEarlierTurns = 3;
-const maxPassagesSent = 8;
 const maxPassagesShown = 3;
 
 // Turns a follow-up such as "and the year before?" into a question that can be searched for.
@@ -34,6 +36,25 @@ async function makeStandalone(question: string, earlierMessages: Message[]) {
     : question;
 }
 
+async function askModel(userId: string, question: string, ranked: Passage[]) {
+  const selected = selectPassages(ranked);
+  const pages = await findPageTexts(
+    userId,
+    selected
+      .filter(({ pageIndex }) => pageIndex !== null)
+      .map(({ chunkId }) => chunkId),
+  );
+  const fitted = fitPassages(
+    selected,
+    new Map(pages.map(({ chunkId, text }) => [chunkId, text])),
+  );
+  const reply = await completeChat(
+    process.env.MODEL_ANSWER ?? "",
+    buildAnswerPrompt(question, fitted),
+  );
+  return checkCitations(reply, fitted);
+}
+
 export async function answerQuestion(
   userId: string,
   askedQuestion: string,
@@ -50,7 +71,7 @@ export async function answerQuestion(
   const passages = fuseRankings([
     similar.map(({ passage }) => passage),
     matching,
-  ]).slice(0, maxPassagesSent);
+  ]);
 
   const minSimilarity = Number(process.env.RETRIEVAL_MIN_SCORE);
   const isOffTopic =
@@ -58,13 +79,7 @@ export async function answerQuestion(
     similar.every(({ similarity }) => similarity < minSimilarity);
   const answer = isOffTopic
     ? undefined
-    : checkCitations(
-        await completeChat(
-          process.env.MODEL_ANSWER ?? "",
-          buildAnswerPrompt(question, passages),
-        ),
-        passages,
-      );
+    : await askModel(userId, question, passages);
 
   logger.info(
     {
