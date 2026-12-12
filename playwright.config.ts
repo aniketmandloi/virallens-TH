@@ -1,8 +1,16 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const { API_ORIGIN, WEB_ORIGIN, LLM_BASE_URL, CI } = process.env;
+const {
+  API_ORIGIN,
+  WEB_ORIGIN,
+  LLM_BASE_URL,
+  NEXT_PUBLIC_VERCEL_BLOB_API_URL,
+  CI,
+} = process.env;
 const isLocal = WEB_ORIGIN?.startsWith("http://localhost:");
 const usesModelStub = LLM_BASE_URL?.startsWith("http://localhost:");
+const usesBlobStub =
+  NEXT_PUBLIC_VERCEL_BLOB_API_URL?.startsWith("http://localhost:");
 
 export default defineConfig({
   testDir: "e2e",
@@ -19,8 +27,21 @@ export default defineConfig({
               },
             ]
           : []),
+        ...(usesBlobStub
+          ? [
+              {
+                command: "node e2e/blob-stub.ts",
+                port: Number(
+                  new URL(NEXT_PUBLIC_VERCEL_BLOB_API_URL ?? "").port,
+                ),
+                reuseExistingServer: !CI,
+              },
+            ]
+          : []),
         {
-          command: "pnpm --filter api start",
+          command: usesBlobStub
+            ? "node --env-file-if-exists=.env --import ./e2e/blob-fetch.ts apps/api/src/listen.ts"
+            : "pnpm --filter api start",
           url: `${API_ORIGIN}/api/health`,
           reuseExistingServer: !CI,
         },
