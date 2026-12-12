@@ -8,14 +8,15 @@ pool.on("error", (error) => {
   logger.error({ stack: error.stack }, "idle database connection failed");
 });
 
-export async function inTransaction(
-  work: (client: pg.PoolClient) => Promise<void>,
+export async function inTransaction<Result>(
+  work: (client: pg.PoolClient) => Promise<Result>,
 ) {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    await work(client);
+    const result = await work(client);
     await client.query("COMMIT");
+    return result;
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

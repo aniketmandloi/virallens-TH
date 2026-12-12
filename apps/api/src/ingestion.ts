@@ -1,7 +1,7 @@
 import { chunkSections } from "./chunking.ts";
 import { UnprocessableFileError } from "./extraction/section.ts";
 import { extractText } from "./extraction/text.ts";
-import { readFile } from "./files.ts";
+import { deleteFiles, readFile } from "./files.ts";
 import { logger } from "./logging.ts";
 import { DailyLimitError, embedTexts } from "./models.ts";
 import { markVersionFailed, markVersionReady } from "./store/documents.ts";
@@ -32,7 +32,7 @@ async function storeVersion(
       [version.documentName, heading ?? "", text].join("\n"),
     ),
   );
-  await markVersionReady(userId, versionId, {
+  const replacedFiles = await markVersionReady(userId, versionId, {
     pageCount,
     unsearchablePages,
     chunks: chunks.map((chunk, index) => ({
@@ -40,6 +40,15 @@ async function storeVersion(
       embedding: embeddings[index],
     })),
   });
+
+  if (replacedFiles.length > 0) {
+    await deleteFiles(replacedFiles).catch((error: Error) => {
+      logger.error(
+        { versionId, stack: error.stack },
+        "replaced files not deleted",
+      );
+    });
+  }
 
   const durationMs = Math.round(performance.now() - startedAt);
   logger.info(

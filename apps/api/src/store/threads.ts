@@ -14,11 +14,21 @@ export type Message = {
   role: "user" | "assistant";
   text: string;
   status: Reply["status"] | "removed" | null;
-  citations: Citation[];
+  // `replacedBy` is the number of the version now current, when it isn't the cited one.
+  citations: (Citation & { replacedBy: number | null })[];
   createdAt: Date;
 };
 
-const messageColumns = `"id", "role", "text", "status", "citations", "created_at" AS "createdAt"`;
+// Needs the user's id as $1.
+const messageColumns = `"id", "role", "text", "status", "created_at" AS "createdAt",
+  (SELECT coalesce(
+     jsonb_agg("cited" || jsonb_build_object('replacedBy', v."version") ORDER BY "order"), '[]')
+   FROM jsonb_array_elements("message"."citations") WITH ORDINALITY AS c ("cited", "order")
+   LEFT JOIN "document" d
+     ON d."id" = ("cited"->>'documentId')::uuid AND d."user_id" = $1
+   LEFT JOIN "document_version" v
+     ON v."id" = d."current_version_id" AND v."version" > ("cited"->>'version')::integer
+  ) AS "citations"`;
 
 // Stores both messages, or neither, in the thread that `target` creates or selects. Its
 // parameters are $1 to $3, then `targetValues` from $8. A reply that cites a document deleted

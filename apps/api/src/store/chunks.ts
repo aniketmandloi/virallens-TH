@@ -33,6 +33,19 @@ export async function insertChunks(
   );
 }
 
+export async function deleteReplacedChunks(
+  userId: string,
+  client: PoolClient,
+  documentId: string,
+  currentVersionId: string,
+) {
+  await client.query(
+    `DELETE FROM "chunk"
+     WHERE "user_id" = $1 AND "document_id" = $2 AND "version_id" <> $3`,
+    [userId, documentId, currentVersionId],
+  );
+}
+
 export type Passage = Section & {
   chunkId: string;
   documentId: string;
