@@ -171,6 +171,15 @@ test.each([
     "Only PDF, DOCX, TXT and Markdown files are supported.",
   ],
   [
+    "a spreadsheet",
+    () =>
+      vi
+        .mocked(readFile)
+        .mockResolvedValue(Buffer.from("PK\x03\x04\0\0xl/workbook.xml")),
+    204,
+    "Only PDF, DOCX, TXT and Markdown files are supported.",
+  ],
+  [
     "a scanned PDF",
     () =>
       vi

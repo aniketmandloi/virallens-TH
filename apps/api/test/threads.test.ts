@@ -132,6 +132,24 @@ test("a PDF answer can use table rows and column headings from different chunks 
   expect(response.body.messages[1].citations[0].text).toContain(row);
 });
 
+test("a DOCX file's passage is cited under its heading, whatever the file is called", async () => {
+  const { cookie } = await signUp();
+  await addDocument(cookie, "handbook.txt", await readFixture("handbook.docx"));
+
+  const response = await ask(cookie, "annual leave entitlement");
+
+  expect(response.body.messages[1]).toMatchObject({
+    status: "answer",
+    citations: [
+      {
+        pageIndex: null,
+        heading: "Entitlement",
+        text: expect.stringContaining("Annual leave | 25"),
+      },
+    ],
+  });
+});
+
 test("two passages that disagree are both cited", async () => {
   const { cookie } = await signUp();
   await addDocument(cookie, "handbook.md", "Annual leave is 25 days");
