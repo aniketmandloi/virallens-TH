@@ -61,5 +61,5 @@ threads.post("/:id/messages", requireQuestion, async (req, res) => {
     res.status(404).json({ error: "Not found" });
     return;
   }
-  res.status(201).json({ messages });
+  res.status(201).json({ ...thread, messages });
 });
