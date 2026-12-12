@@ -48,10 +48,10 @@ function Overview({
   const toCardId = (marker: number | string) => `overview-source-${marker}`;
   return (
     <>
-      <p className="leading-7 break-words whitespace-pre-line">
+      <p className="max-w-prose leading-[1.7] break-words whitespace-pre-line">
         <CitedText text={text} toCardId={toCardId} />
       </p>
-      <h3 className="text-sm text-muted-foreground">Sources</h3>
+      <h3 className="text-sm font-semibold text-muted-foreground">Sources</h3>
       <div className="grid gap-3 sm:grid-cols-2">
         {citations.map((citation) => (
           <SourceCard
