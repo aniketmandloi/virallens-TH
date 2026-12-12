@@ -61,7 +61,7 @@ async function requestUploadToken(
   }
 }
 
-async function fetchDocuments() {
+export async function fetchDocuments() {
   const response = await fetch("/api/documents").catch(() => null);
   if (!response?.ok) return null;
   const { documents }: { documents: DocumentSummary[] } = await response.json();
