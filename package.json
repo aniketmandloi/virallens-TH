@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "pnpm --recursive build",
+    "dev": "pnpm --recursive --parallel dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "knip": "knip",
