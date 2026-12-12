@@ -8,10 +8,11 @@ import { saveOverview, saveOverviewFailure } from "./store/documents.ts";
 // Enough to describe a document for about the cost of one answer.
 const maxPassagesSent = 10;
 const questionCount = 3;
+const sentenceSegmenter = new Intl.Segmenter("en", { granularity: "sentence" });
 
 export const overviewFailureReason = "The overview could not be written.";
 
-// Undefined unless the reply has an overview whose citations check out and enough questions.
+// Undefined unless the reply has three to five sentences, valid citations and three questions.
 export function parseOverview(reply: string, passages: Passage[]) {
   const [overview, questionLines] = reply.split(/^\W*questions\W*$/im);
   const questions = questionLines
@@ -28,9 +29,15 @@ export function parseOverview(reply: string, passages: Passage[]) {
     overview.replace(/^[\s*#]*overview[\s*:]*/i, "").trim(),
     passages,
   );
-  return checked && questions?.length === questionCount
-    ? { ...checked, questions }
-    : undefined;
+  if (!checked || questions?.length !== questionCount) return undefined;
+
+  const prose = checked.text.replace(/\[\d+\]/g, "");
+  const sentences = [...sentenceSegmenter.segment(prose)].filter(
+    ({ segment }) => /[\p{L}\p{N}]/u.test(segment),
+  );
+  if (sentences.length < 3 || sentences.length > 5) return undefined;
+
+  return { ...checked, questions };
 }
 
 // Saves the overview with its questions, or why there is none. False when the version isn't a

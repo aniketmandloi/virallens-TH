@@ -16,8 +16,10 @@ vi.mock("../src/models.ts", async (importOriginal) => ({
 }));
 
 const questions = ["How long is leave?", "When is pay?", "Who may apply?"];
+const overviewText =
+  "This is a staff handbook [1]. It explains annual leave [1]. Leave is 25 days [2].";
 const goodReply = `OVERVIEW:
-This is a staff handbook [1]. Leave is 25 days [2].
+${overviewText}
 QUESTIONS:
 ${questions.join("\n")}`;
 
@@ -46,7 +48,7 @@ test.each([
   ["the asked format", goodReply],
   [
     "Markdown around the labels and questions",
-    `**Overview:**\n\nThis is a staff handbook [1]. Leave is 25 days [2].\n\n## Questions\n\n1. ${questions[0]} [1]\n2) ${questions[1]}\n- ${questions[2]}\n`,
+    `**Overview:**\n\n${overviewText}\n\n## Questions\n\n1. ${questions[0]} [1]\n2) ${questions[1]}\n- ${questions[2]}\n`,
   ],
 ])("an overview in %s is read", (_case, reply) => {
   const passages = [
@@ -55,13 +57,28 @@ test.each([
   ];
 
   expect(parseOverview(reply, passages)).toMatchObject({
-    text: "This is a staff handbook [1]. Leave is 25 days [2].",
+    text: overviewText,
     citations: [
       { marker: 1, chunkId: "about" },
       { marker: 2, chunkId: "leave" },
     ],
     questions,
   });
+});
+
+test("a fifth sentence with its citation after the period is accepted", () => {
+  const reply = goodReply.replace(
+    overviewText,
+    overviewText +
+      " Leave is paid [2]. The handbook covers staff policies. [1]",
+  );
+
+  expect(
+    parseOverview(reply, [
+      makePassage({ chunkId: "about" }),
+      makePassage({ chunkId: "leave" }),
+    ]),
+  ).toMatchObject({ questions });
 });
 
 test("a ready document has an overview with checked citations and three questions", async () => {
@@ -73,7 +90,7 @@ test("a ready document has an overview with checked citations and three question
   expect(body).toMatchObject({
     versionId,
     status: "ready",
-    overview: "This is a staff handbook [1]. Leave is 25 days [2].",
+    overview: overviewText,
     overviewCitations: [
       { marker: 1, text: "A staff handbook" },
       { marker: 2, text: "Leave is 25 days" },
@@ -104,6 +121,18 @@ test("a document is ready while its overview is still being written", async () =
 test.each([
   ["cites a passage that isn't there", goodReply.replace("[2]", "[9]")],
   ["cites nothing", goodReply.replace(/\[\d\]/g, "")],
+  [
+    "has fewer than three sentences",
+    goodReply.replace(" It explains annual leave [1].", ""),
+  ],
+  [
+    "has more than five sentences",
+    goodReply.replace(
+      overviewText,
+      overviewText +
+        " It covers time off [2]. Leave is paid [2]. Staff can take holidays [2].",
+    ),
+  ],
   ["has only two questions", goodReply.replace(questions[2], "")],
   ["has no questions", "This is a staff handbook [1]."],
 ])("an overview that %s is never shown", async (_case, reply) => {
