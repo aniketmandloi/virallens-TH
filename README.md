@@ -6,21 +6,21 @@ Sign up, upload your own documents and ask questions in plain language. Every an
 
 ## Run it locally
 
-You need Node 24, pnpm, Postgres with the [pgvector](https://github.com/pgvector/pgvector) extension, a Cloudflare API token made from the "Workers AI" template, and a private Vercel Blob store.
+You need Node 24, pnpm 12.3.4, Postgres with the [pgvector](https://github.com/pgvector/pgvector) extension installed, a Cloudflare API token made from the "Workers AI" template, and a private Vercel Blob store. Start Postgres before running these commands. The database example assumes your Postgres role matches your local username and can create a database and enable pgvector.
 
 ```sh
 pnpm install
 cp .env.example .env
-createdb virallens
+createdb -h localhost -p 5432 virallens
 ```
 
-Then edit these lines in `.env`:
+Set these values in `.env`. If your Postgres uses a different port or role, update the database command and the connection string to match.
 
 | Variable                | Value                                                                 |
 | ----------------------- | --------------------------------------------------------------------- |
 | `DATABASE_URL`          | Your Postgres, such as `postgres://localhost:5432/virallens`          |
 | `BETTER_AUTH_SECRET`    | The output of `openssl rand -base64 32`                               |
-| `BLOB_READ_WRITE_TOKEN` | The Blob store's token                                                |
+| `BLOB_READ_WRITE_TOKEN` | A read-write token from a private store for local development         |
 | `LLM_BASE_URL`          | Replace `your-account-id` in the address with your Cloudflare account |
 | `LLM_API_KEY`           | The Cloudflare token                                                  |
 
@@ -29,7 +29,7 @@ pnpm --filter api migrate
 pnpm dev
 ```
 
-Open <http://localhost:3000>. The api runs on port 3001.
+Open <http://localhost:3000>. The API runs on port 3001.
 
 ## How it works
 
@@ -120,7 +120,7 @@ pnpm lint
 pnpm typecheck
 ```
 
-`pnpm test` creates a throwaway database on the server in `DATABASE_URL` and drops it afterwards.
+`pnpm test` creates a throwaway database on the server in `DATABASE_URL` and drops it afterwards. The database role needs permission to create that database and enable pgvector.
 
 ## AI setup
 
