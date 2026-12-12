@@ -26,10 +26,11 @@ export async function addDocument(
   cookie: string | undefined,
   fileName: string,
   contents: string,
+  documentId?: string,
 ) {
   const versionId = randomUUID();
   vi.mocked(readFile).mockResolvedValueOnce(Buffer.from(contents));
-  await requestToken(cookie, { versionId, fileName });
+  await requestToken(cookie, { versionId, fileName, documentId });
   await processVersion(cookie, versionId);
   return versionId;
 }

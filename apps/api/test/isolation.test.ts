@@ -67,6 +67,14 @@ test("another user's document cannot be deleted", async () => {
   expect(await listDocuments(owner)).toMatchObject([{ id: documentId }]);
 });
 
+test("another user's document cannot be given a new version", async () => {
+  const response = await requestToken(stranger, { documentId });
+
+  expect(response.status).toBe(404);
+  expect(response.body).toEqual({ error: "Not found" });
+  expect(await listDocuments(owner)).toMatchObject([{ newVersion: null }]);
+});
+
 test("another user's version id gets no upload token", async () => {
   const response = await requestToken(stranger, { versionId });
 

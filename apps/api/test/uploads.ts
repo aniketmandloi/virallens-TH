@@ -4,7 +4,12 @@ import app from "../src/index.ts";
 
 export function requestToken(
   cookie: string | undefined,
-  file: { versionId?: string; fileName?: string; sizeBytes?: number } = {},
+  file: {
+    versionId?: string;
+    documentId?: string;
+    fileName?: string;
+    sizeBytes?: number;
+  } = {},
 ) {
   const upload = {
     versionId: randomUUID(),
