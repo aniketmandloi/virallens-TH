@@ -13,7 +13,7 @@ import { markVersionFailed, markVersionReady } from "./store/documents.ts";
 export const maxFileBytes = 20 * 1024 * 1024;
 export const fileTooLargeMessage = "Files can be at most 20 MB.";
 
-const unexpectedFailureReason =
+export const unexpectedFailureReason =
   "Something went wrong while processing this file. Upload it again.";
 
 type UploadedVersion = { documentName: string; blobPathname: string };

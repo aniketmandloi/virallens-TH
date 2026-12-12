@@ -221,6 +221,20 @@ export async function markVersionFailed(
   return rowCount === 1;
 }
 
+// Processing that crashed or timed out can't mark its own version failed. A function runs for at
+// most 5 minutes, and the rest of the time is for a slow upload.
+export async function markStalledVersionsFailed(
+  userId: string,
+  reason: string,
+) {
+  await pool.query(
+    `UPDATE "document_version" SET "status" = 'failed', "failure_reason" = $2
+     WHERE "user_id" = $1 AND "status" = 'processing'
+       AND "created_at" < now() - interval '15 minutes'`,
+    [userId, reason],
+  );
+}
+
 // Makes the version current, in place of the older ones, and returns the files that were theirs.
 // Does nothing when the version is no longer processing, so two runs never store chunks twice.
 export async function markVersionReady(

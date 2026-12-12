@@ -1,13 +1,14 @@
 import { pipeline } from "node:stream/promises";
 import { Router } from "express";
 import { deleteFiles, openFile } from "../files.ts";
-import { ingestVersion } from "../ingestion.ts";
+import { ingestVersion, unexpectedFailureReason } from "../ingestion.ts";
 import {
   deleteDocument,
   findFile,
   findProcessingVersion,
   listDocumentBlobPathnames,
   listDocuments,
+  markStalledVersionsFailed,
 } from "../store/documents.ts";
 import { requireUuid } from "./uuid.ts";
 
@@ -17,7 +18,9 @@ documents.param("id", requireUuid);
 documents.param("versionId", requireUuid);
 
 documents.get("/", async (_req, res) => {
-  res.json({ documents: await listDocuments(res.locals.userId) });
+  const { userId } = res.locals;
+  await markStalledVersionsFailed(userId, unexpectedFailureReason);
+  res.json({ documents: await listDocuments(userId) });
 });
 
 documents.delete("/:id", async (req, res) => {
