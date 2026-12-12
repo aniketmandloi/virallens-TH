@@ -27,6 +27,8 @@ jobs:
     env:
       API_ORIGIN: http://localhost:3001
       APP_ENV: ci
+      BETTER_AUTH_SECRET: not-a-secret-used-only-by-ci-0123456789
+      BETTER_AUTH_URL: http://localhost:3000
       COMMIT_SHA: ${{ github.sha }}
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
       WEB_ORIGIN: http://localhost:3000
@@ -52,4 +54,5 @@ jobs:
       - run: pnpm build
       - run: pnpm knip
       - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm --filter api migrate
       - run: pnpm test:e2e
