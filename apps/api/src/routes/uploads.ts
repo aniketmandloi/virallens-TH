@@ -13,6 +13,7 @@ import { isUuid } from "./uuid.ts";
 const maxStoredBytes = 100 * 1024 * 1024;
 
 const mimeTypes: Partial<Record<string, string>> = {
+  ".pdf": "application/pdf",
   ".txt": "text/plain",
   ".md": "text/markdown",
   ".markdown": "text/markdown",

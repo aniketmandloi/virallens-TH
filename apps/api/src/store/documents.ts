@@ -94,6 +94,7 @@ export async function listDocuments(userId: string) {
       name: string;
       versionId: string;
       pageCount: number | null;
+      unsearchablePages: number[];
       updatedAt: Date;
       newVersion: VersionState | null;
       citingReplies: number;
@@ -101,6 +102,7 @@ export async function listDocuments(userId: string) {
   >(
     `SELECT d."id", d."name", v."id" AS "versionId", v."version", v."status",
        v."failure_reason" AS "failureReason", v."page_count" AS "pageCount",
+       v."unsearchable_pages" AS "unsearchablePages",
        d."updated_at" AS "updatedAt", row_to_json(n) AS "newVersion",
        (SELECT count(*)::integer FROM "message" m
         WHERE m."user_id" = $1 AND ${citesDocument('d."id"')}) AS "citingReplies"
