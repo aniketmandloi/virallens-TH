@@ -2,7 +2,7 @@
 
 Sign up, upload your own documents and ask questions in plain language. Every answer cites the passages it came from. When your documents don't hold the answer, the app says so instead of guessing.
 
-**Try it:** <https://virallens-th.vercel.app>. Any email works, because none is sent. It takes PDF, DOCX, TXT and Markdown files, up to 20 MB and 500 pages each.
+**Try it:** <https://virallens-th.vercel.app>. Any email works, because none is sent. It accepts PDF, DOCX, TXT and Markdown files up to 20 MB each. PDFs can have up to 500 pages.
 
 ## Run it locally
 
@@ -52,57 +52,57 @@ flowchart TB
   Upload --> Answer
 ```
 
-- **Passages:** about 400 tokens each. A passage stays on one page and never splits a table row. It carries the titles and units of the tables on its page.
-- **Search:** the 20 closest passages by meaning and the 20 best by words are merged into one ranking, and the best go to the model.
+- **Passages:** about 400 tokens each. A PDF passage stays on one page. The app keeps recognized table rows together and includes table titles and units when it identifies them.
+- **Search:** the 20 closest passages by meaning and the 20 best by words are merged into one ranking, and up to eight passages go to the answer model.
 - **Tables:** for a PDF, the model gets the whole page around a passage when it fits, so it sees a figure with its column headings.
-- **Refusal before the model:** if no passage scores 0.55 or more and no passage matches the question's words, the model is never called.
+- **Early refusal:** if no passage scores 0.55 or more and full-text search finds no matches, the app skips answer generation. Search still uses the embedding model.
 - **Citation check:** a reply with no citation, or one that points at a passage the model wasn't given, is shown as a refusal.
-- **New versions:** the old version answers questions until the new one is ready. Then one transaction switches over and deletes the old passages, and the old file is deleted.
-- **Deletes are real:** deleting a document removes its files, passages and every answer that cites it.
-- **Privacy:** every query is in `apps/api/src/store`, takes the signed-in user's id and filters on it.
+- **New versions:** the old version answers questions until the new one is ready. Then one transaction switches over and deletes the old passages, then the app attempts to delete the old file. The file can no longer be opened through the app.
+- **Deletion:** deleting a document removes its files and passages. The chat replaces each reply that cites it with a removal notice.
+- **Privacy:** the document and chat queries in `apps/api/src/store` filter on the signed-in user's ID.
 
 ## What the early users asked for
 
-| They said                                         | What the app does                                                                                                |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| "A wrong answer is worse than no answer"          | It refuses when it finds nothing, and each citation opens the passage or the PDF page so you can check it.       |
-| "My documents are private"                        | Another user's documents, chats and files all return 404. A two-user test covers this.                           |
-| "I can't have answers coming from the old one"    | Only the current version is searched. Older answers that cite a replaced version say so.                         |
-| "My files are long PDFs full of tables"           | Table rows stay together with their units, including tables printed sideways, and citations name the page.       |
-| "I don't always know what's in them"              | Each document gets a short overview with citations, and three suggested questions.                               |
-| "When I delete something, I expect it to be gone" | Files, passages and the answers that cite them are deleted, not hidden. The same goes for deleting your account. |
+| They said                                         | What the app does                                                                                                              |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| "A wrong answer is worse than no answer"          | It refuses when it finds nothing, and each citation opens the passage or the PDF page so you can check it.                     |
+| "My documents are private"                        | Another user's documents, chats and files all return 404. A two-user test covers this.                                         |
+| "I can't have answers coming from the old one"    | Only the current version is searched. Older answers that cite a replaced version say so.                                       |
+| "My files are long PDFs full of tables"           | Table rows stay together with their units, including tables printed sideways, and citations name the page.                     |
+| "I don't always know what's in them"              | Each document gets a short overview with citations, and three suggested questions.                                             |
+| "When I delete something, I expect it to be gone" | Deleting a document removes its files, passages and cited reply text. Deleting an account also removes its sessions and chats. |
 
 ## Decisions and trade-offs
 
-- **Cloudflare Workers AI for the models.** It was the only free hosted option I found with written terms against training on inputs or keeping them. The cost is a small daily allowance and a smaller model (Llama 4 Scout).
+- **Cloudflare Workers AI for the models.** I chose its free allocation and [published data commitments](https://developers.cloudflare.com/workers-ai/platform/data-usage/). The daily allowance is shared, and answer quality depends on Llama 4 Scout.
 - **Answers are not streamed.** You wait for the whole answer, because it is checked before you see any of it.
 - **Search by meaning and by words.** Embeddings miss exact terms such as "Table 1.2", and word search misses different wording.
 - **A measured threshold.** With the real model, questions the test documents answer scored 0.63 to 0.85, and the others scored up to 0.59. The threshold is 0.55, so a few of those others still reach the model. Its own "not found" reply and the citation check are there for them.
-- **Privacy is enforced in the app's code**, in one module, with a two-user test. Postgres row-level security would be a second layer. I left it out because the test covers the same risk.
+- **Privacy is enforced in the app's code**, in one module, with a two-user test. Postgres row-level security would be a second layer. I left it out to keep the first version's access checks in one place. The test exercises those checks with two accounts.
 
 **Left out, and why**
 
 - Text recognition for scanned PDFs: too heavy for the free hosting. The app names the pages it can't read.
 - Re-ranking search results: I found no free service with acceptable data terms.
 - Confidence scores: the app shows the source instead.
-- Browsing old versions: a replaced version is deleted.
+- Browsing old versions: the app keeps their source cards for context and searches only the current version.
 - Email verification and password reset: the app sends no email.
 
 ## Biggest risks
 
 - **A cited answer can still be wrong.** When a table's column headings are printed in scattered fragments, the model can read the wrong column. That happened in 1 of 5 test questions on an IRS table. It is why each PDF card opens the page.
-- **The daily AI allowance is shared.** An answer uses about 140 of the 10,000 free daily units, so all users together get about 70 answers a day. After that the app says the allowance is used up until 00:00 UTC.
-- **Deleted data stays in the database provider's history for 6 hours.** Neon keeps it for recovery. This covers replaced versions too.
-- **Passages leave the app.** Each question, and the passages found for it, go to Cloudflare. So does each document's text, when it is uploaded. The protection is Cloudflare's terms, not a technical guarantee.
-- **One missing filter could leak data.** That is why every query is in one place and tested with two users.
-- **A document can contain instructions aimed at the model.** Passages are marked as data and citations are checked, but a document could still sway an answer. It could only affect the person who uploaded it.
-- **Free hosting limits.** Going over Vercel's limits can pause the app for 30 days.
+- **The daily AI allowance is shared.** [Workers AI](https://developers.cloudflare.com/workers-ai/platform/pricing/) includes 10,000 free neurons a day. At 4,000 input tokens and 400 output tokens, a Llama 4 Scout answer uses about 129 neurons. Uploads, long prompts and follow-ups reduce how many answers fit. The allowance resets at 00:00 UTC.
+- **Deleted database rows stay in [Neon's six-hour history](https://neon.com/docs/introduction/plans).** Neon keeps this history for recovery, including data removed when a version is replaced.
+- **Passages leave the app.** Each question, and the passages found for it, go to Cloudflare. So does each document's text, when it is uploaded. That content leaves the app's control and is subject to Cloudflare's data policies.
+- **One missing filter could leak data.** The two-user tests exercise the ownership checks on documents, files and chats.
+- **A document can contain instructions aimed at the model.** The app labels retrieved text as quoted content and checks citations. Text in a user's own documents can still change the answer the model gives them.
+- **Free hosting limits.** Exceeding [Vercel's Blob allowance](https://vercel.com/docs/vercel-blob/usage-and-pricing) can prevent uploads and file reads for 30 days. Large PDFs can take longer to process on the deployed API than in local extraction tests.
 
 ## The decision I'd defend
 
-**Never show an answer whose citations haven't been checked.** The model's reply is treated as untrusted. Code checks that every citation points at a passage that was sent, and the source card shows the stored text, never the model's version of it. This costs streaming, and it sometimes refuses an answer that was right. For people making real decisions, that is the better mistake.
+**Never show an answer whose citations haven't been checked.** The app checks that each citation points at a passage it sent to the model. The source card shows an excerpt from the stored passage. This requires buffering the full reply and can reject a correct answer with missing citations. Users can consult the source before relying on the answer.
 
-It has a limit. A valid citation proves the passage exists and was given to the model. It does not prove the model read the figure correctly. The card is there so that you can check.
+It has a limit. A valid citation shows which passage the model saw. Open the source card to check how the passage supports the answer.
 
 ## Tests
 
@@ -112,7 +112,7 @@ It has a limit. A valid citation proves the passage exists and was given to the 
 | Every deploy                 | A check that the live site runs the new commit, then the smoke and sign-in browser tests against it                                    |
 | By hand, with the real model | The threshold and the table questions above                                                                                            |
 
-The browser tests on pull requests use stand-ins for the model and the file store. The real model would use up the daily allowance and could reply differently each time, and CI holds no file store token. So the automated tests show that the app handles a reply correctly, not that the real model replies well.
+The browser tests on pull requests use stand-ins for the model and the file store. The real model would use up the daily allowance and could reply differently each time, and CI holds no file store token. So the automated tests exercise the app's handling of model replies. The real-model checks above measure answer quality on the sample questions.
 
 ```sh
 pnpm test
@@ -124,7 +124,7 @@ pnpm typecheck
 
 ## AI setup
 
-I built this with Claude Code.
+I built this with Claude Code and used Codex to finish and verify the remaining slices.
 
 - **Instructions:** [`AGENTS.md`](AGENTS.md) holds the commands, conventions and 13 code rules. [`CLAUDE.md`](CLAUDE.md) points to it, so every agent reads the same file.
 - **Issues are the specs:** research and decisions came first, each in its own GitHub issue, and led to [one spec](https://github.com/aniketmandloi/virallens-TH/issues/17). The spec was cut into small issues with acceptance criteria.
@@ -137,6 +137,6 @@ I asked for the total adjusted gross income in an IRS table. The app answered **
 
 Every automated test had passed. What caught it was running the real model against a table whose values were already known. The passage with the figure had been cut from the page without the line that says "in thousands".
 
-The fix: every passage now carries the titles and units of the tables on its page, and the model gets the whole page and is told to state the unit with the number.
+The parser now looks for table titles and units on the page, and the answer prompt tells the model to state the unit with the number.
 
-An earlier one, from the PDF experiment: rebuilding lines by their height on the page mixed the two columns of two-column text together, so lines are now read in the order the file stores them.
+In the [PDF extraction experiment](https://github.com/aniketmandloi/virallens-TH/issues/7#issuecomment-7626985806), grouping text by line height mixed the two columns of prose. Comparing the extracted text with the page caught the mix-up. Extraction now preserves the order in which the PDF draws its text.
