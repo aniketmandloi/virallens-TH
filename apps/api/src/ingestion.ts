@@ -10,6 +10,7 @@ import { extractText } from "./extraction/text.ts";
 import { deleteFiles, readFile } from "./files.ts";
 import { logger } from "./logging.ts";
 import { DailyLimitError, embedTexts } from "./models.ts";
+import { writeOverview } from "./overview.ts";
 import { markVersionFailed, markVersionReady } from "./store/documents.ts";
 
 export const maxFileBytes = 20 * 1024 * 1024;
@@ -104,5 +105,7 @@ export async function ingestVersion(
     );
     if (wasProcessing && !(error instanceof UnprocessableFileError))
       throw error;
+    return;
   }
+  await writeOverview(userId, versionId);
 }

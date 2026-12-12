@@ -15,6 +15,7 @@ import {
 } from "./questions.ts";
 import {
   deleteDocument,
+  getDocument,
   listDocuments,
   processVersion,
   requestToken,
@@ -59,6 +60,11 @@ test("another user's file cannot be opened", async () => {
 
   expect((await openAs(owner)).status).toBe(200);
   expect((await openAs(stranger)).status).toBe(404);
+});
+
+test("another user's document cannot be opened", async () => {
+  expect((await getDocument(owner, documentId)).status).toBe(200);
+  expect((await getDocument(stranger, documentId)).status).toBe(404);
 });
 
 test("another user's document cannot be deleted", async () => {
