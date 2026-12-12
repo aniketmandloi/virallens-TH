@@ -14,6 +14,7 @@ import {
 } from "@/components/document-library";
 import { CitedText, SourceCard, type Citation } from "@/components/reply";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 type OverviewCitation = Omit<Citation, "replacedBy">;
 
@@ -134,31 +135,37 @@ function SuggestedQuestions({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border bg-card p-6 shadow-window lg:w-80 lg:shrink-0">
-      <h2 className="mb-1 text-xl font-semibold tracking-tight">
-        Suggested questions
-      </h2>
-      {questions.map((question) => (
-        <Button
-          key={question}
-          variant="outline"
-          className="h-auto justify-start rounded-xl px-4 py-3 text-left font-medium whitespace-normal"
-          disabled={isAsking}
-          onClick={() => void ask(question)}
-        >
-          {question}
-        </Button>
-      ))}
-      {isAsking && (
-        <p role="status" className="animate-pulse text-muted-foreground">
-          Searching your documents…
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+    <section className="lg:w-80 lg:shrink-0">
+      <Card className="gap-4">
+        <CardHeader>
+          <CardTitle>
+            <h2>Suggested questions</h2>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3 text-base">
+          {questions.map((question) => (
+            <Button
+              key={question}
+              variant="outline"
+              className="h-auto justify-start rounded-xl px-4 py-3 text-left font-medium whitespace-normal"
+              disabled={isAsking}
+              onClick={() => void ask(question)}
+            >
+              {question}
+            </Button>
+          ))}
+          {isAsking && (
+            <p role="status" className="animate-pulse text-muted-foreground">
+              Searching your documents…
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+        </CardContent>
+      </Card>
     </section>
   );
 }
@@ -193,19 +200,22 @@ export function DocumentDetails({ documentId }: { documentId: string }) {
   }, [isChanging, documentId, showDocument]);
 
   const errorMessage = error && (
-    <p
-      role="alert"
-      className="rounded-2xl border bg-card p-6 text-destructive shadow-window"
-    >
-      {error}
-    </p>
+    <Card>
+      <CardContent>
+        <p role="alert" className="text-base text-destructive">
+          {error}
+        </p>
+      </CardContent>
+    </Card>
   );
   if (!document) {
     return (
       errorMessage || (
-        <p className="rounded-2xl border bg-card p-6 text-muted-foreground shadow-window">
-          Loading document…
-        </p>
+        <Card>
+          <CardContent>
+            <p className="text-base text-muted-foreground">Loading document…</p>
+          </CardContent>
+        </Card>
       )
     );
   }
@@ -262,22 +272,30 @@ export function DocumentDetails({ documentId }: { documentId: string }) {
 
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         {document.status === "ready" && (
-          <section className="flex min-w-0 flex-col gap-4 rounded-2xl border bg-card p-6 shadow-window lg:flex-1">
-            <h2 className="text-xl font-semibold tracking-tight">Overview</h2>
-            {document.overview ? (
-              <Overview
-                text={document.overview}
-                citations={document.overviewCitations ?? []}
-              />
-            ) : (
-              <MissingOverview
-                versionId={document.versionId}
-                failureReason={document.overviewFailureReason}
-                onRetried={async () =>
-                  showDocument(await fetchDocument(documentId))
-                }
-              />
-            )}
+          <section className="min-w-0 lg:flex-1">
+            <Card className="gap-4">
+              <CardHeader>
+                <CardTitle>
+                  <h2>Overview</h2>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-4 text-base">
+                {document.overview ? (
+                  <Overview
+                    text={document.overview}
+                    citations={document.overviewCitations ?? []}
+                  />
+                ) : (
+                  <MissingOverview
+                    versionId={document.versionId}
+                    failureReason={document.overviewFailureReason}
+                    onRetried={async () =>
+                      showDocument(await fetchDocument(documentId))
+                    }
+                  />
+                )}
+              </CardContent>
+            </Card>
           </section>
         )}
         {document.suggestedQuestions && (
