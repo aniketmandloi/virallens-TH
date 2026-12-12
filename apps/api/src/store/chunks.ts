@@ -71,6 +71,29 @@ const currentChunks = `"chunk" c
 
 const isInFilter = `($3::uuid[] IS NULL OR c."document_id" = ANY($3))`;
 
+// The passages that an overview is written from, spread evenly from start to end. None when the
+// version isn't a current one that still needs an overview.
+export async function findOverviewPassages(
+  userId: string,
+  versionId: string,
+  count: number,
+) {
+  const { rows } = await pool.query<Passage>(
+    `SELECT ${passageColumns}
+     FROM ${currentChunks}
+     WHERE c."user_id" = $1 AND c."version_id" = $2 AND v."overview" IS NULL
+       AND c."position" IN (
+         SELECT round("index" * (
+           SELECT max("position") FROM "chunk" WHERE "user_id" = $1 AND "version_id" = $2
+         ) / ($3 - 1.0))
+         FROM generate_series(0, $3 - 1) "index"
+       )
+     ORDER BY c."position"`,
+    [userId, versionId, count],
+  );
+  return rows;
+}
+
 // Sorting by the computed similarity keeps Postgres off the HNSW index, which finds the closest
 // chunks of every user first and can leave this one with none.
 export async function findSimilarPassages(

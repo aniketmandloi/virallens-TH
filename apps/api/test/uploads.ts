@@ -43,6 +43,18 @@ export async function listDocuments(cookie: string | undefined) {
   return response.body.documents;
 }
 
+export function getDocument(cookie: string | undefined, documentId: string) {
+  return request(app)
+    .get(`/api/documents/${documentId}`)
+    .set("Cookie", cookie ?? "");
+}
+
+export function retryOverview(cookie: string | undefined, versionId: string) {
+  return request(app)
+    .post(`/api/documents/${versionId}/overview`)
+    .set("Cookie", cookie ?? "");
+}
+
 export function deleteDocument(cookie: string | undefined, documentId: string) {
   return request(app)
     .delete(`/api/documents/${documentId}`)

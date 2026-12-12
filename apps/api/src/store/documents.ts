@@ -1,3 +1,4 @@
+import type { Citation } from "../citations.ts";
 import { inTransaction, pool } from "../database.ts";
 import {
   deleteReplacedChunks,
@@ -85,45 +86,108 @@ type VersionState = {
   failureReason: string | null;
 };
 
+// `newVersion` is a later upload that hasn't replaced the version described here.
+type DocumentSummary = VersionState & {
+  id: string;
+  name: string;
+  versionId: string;
+  pageCount: number | null;
+  unsearchablePages: number[];
+  updatedAt: Date;
+  newVersion: VersionState | null;
+  citingReplies: number;
+};
+
+const summaryColumns = `d."id", d."name", v."id" AS "versionId", v."version", v."status",
+  v."failure_reason" AS "failureReason", v."page_count" AS "pageCount",
+  v."unsearchable_pages" AS "unsearchablePages",
+  d."updated_at" AS "updatedAt", row_to_json(n) AS "newVersion",
+  (SELECT count(*)::integer FROM "message" m
+   WHERE m."user_id" = $1 AND ${citesDocument('d."id"')}) AS "citingReplies"`;
+
 // Describes each document by its current version, or by its latest while none is ready yet.
-// `newVersion` is a later upload that hasn't replaced the current version.
+const describedDocuments = `"document" d
+  JOIN LATERAL (
+    SELECT * FROM "document_version"
+    WHERE "document_id" = d."id" AND "user_id" = $1
+    ORDER BY "id" IS NOT DISTINCT FROM d."current_version_id" DESC, "version" DESC
+    LIMIT 1
+  ) v ON true
+  LEFT JOIN LATERAL (
+    SELECT "version", "status", "failure_reason" AS "failureReason"
+    FROM "document_version"
+    WHERE "document_id" = d."id" AND "user_id" = $1 AND "version" > v."version"
+    ORDER BY "version" DESC LIMIT 1
+  ) n ON true`;
+
 export async function listDocuments(userId: string) {
-  const { rows } = await pool.query<
-    VersionState & {
-      id: string;
-      name: string;
-      versionId: string;
-      pageCount: number | null;
-      unsearchablePages: number[];
-      updatedAt: Date;
-      newVersion: VersionState | null;
-      citingReplies: number;
-    }
-  >(
-    `SELECT d."id", d."name", v."id" AS "versionId", v."version", v."status",
-       v."failure_reason" AS "failureReason", v."page_count" AS "pageCount",
-       v."unsearchable_pages" AS "unsearchablePages",
-       d."updated_at" AS "updatedAt", row_to_json(n) AS "newVersion",
-       (SELECT count(*)::integer FROM "message" m
-        WHERE m."user_id" = $1 AND ${citesDocument('d."id"')}) AS "citingReplies"
-     FROM "document" d
-     JOIN LATERAL (
-       SELECT * FROM "document_version"
-       WHERE "document_id" = d."id" AND "user_id" = $1
-       ORDER BY "id" IS NOT DISTINCT FROM d."current_version_id" DESC, "version" DESC
-       LIMIT 1
-     ) v ON true
-     LEFT JOIN LATERAL (
-       SELECT "version", "status", "failure_reason" AS "failureReason"
-       FROM "document_version"
-       WHERE "document_id" = d."id" AND "user_id" = $1 AND "version" > v."version"
-       ORDER BY "version" DESC LIMIT 1
-     ) n ON true
+  const { rows } = await pool.query<DocumentSummary>(
+    `SELECT ${summaryColumns} FROM ${describedDocuments}
      WHERE d."user_id" = $1
      ORDER BY d."created_at" DESC`,
     [userId],
   );
   return rows;
+}
+
+// Writing an overview can die without saying so. A function runs for at most 5 minutes, and the
+// rest of the time is for a slow upload. `stalledReason` is then why there is no overview.
+export async function findDocument(
+  userId: string,
+  documentId: string,
+  stalledReason: string,
+) {
+  const { rows } = await pool.query<
+    DocumentSummary & {
+      overview: string | null;
+      overviewCitations: Citation[] | null;
+      suggestedQuestions: string[] | null;
+      overviewFailureReason: string | null;
+    }
+  >(
+    `SELECT ${summaryColumns}, v."overview",
+       v."overview_citations" AS "overviewCitations",
+       v."suggested_questions" AS "suggestedQuestions",
+       CASE WHEN v."overview" IS NULL THEN coalesce(
+         v."overview_failure_reason",
+         CASE WHEN v."created_at" < now() - interval '15 minutes' THEN $3 END
+       ) END AS "overviewFailureReason"
+     FROM ${describedDocuments}
+     WHERE d."user_id" = $1 AND d."id" = $2`,
+    [userId, documentId, stalledReason],
+  );
+  return rows.at(0);
+}
+
+export async function saveOverview(
+  userId: string,
+  versionId: string,
+  overview: { text: string; citations: Citation[]; questions: string[] },
+) {
+  await pool.query(
+    `UPDATE "document_version"
+     SET "overview" = $3, "overview_citations" = $4, "suggested_questions" = $5
+     WHERE "user_id" = $1 AND "id" = $2`,
+    [
+      userId,
+      versionId,
+      overview.text,
+      JSON.stringify(overview.citations),
+      overview.questions,
+    ],
+  );
+}
+
+export async function saveOverviewFailure(
+  userId: string,
+  versionId: string,
+  reason: string,
+) {
+  await pool.query(
+    `UPDATE "document_version" SET "overview_failure_reason" = $3
+     WHERE "user_id" = $1 AND "id" = $2`,
+    [userId, versionId, reason],
+  );
 }
 
 export async function findProcessingVersion(userId: string, versionId: string) {

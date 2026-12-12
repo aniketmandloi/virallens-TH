@@ -19,6 +19,7 @@ export default defineConfig({
       WEB_ORIGIN: "http://web.test",
     },
     globalSetup: "test/database.ts",
+    setupFiles: "test/no-overviews.ts",
     restoreMocks: true,
   },
 });
