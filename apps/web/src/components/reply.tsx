@@ -171,7 +171,7 @@ export function Reply({ message }: { message: Message }) {
               ? "Sources"
               : "Closest passages we checked. These are not an answer."}
           </h2>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {citations.map((citation) => (
               <SourceCard
                 key={citation.chunkId}
