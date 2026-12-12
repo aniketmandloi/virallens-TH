@@ -15,7 +15,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 type ThreadSummary = Pick<Thread, "id" | "title">;
 
@@ -59,7 +59,7 @@ function DeleteThread({
             variant="ghost"
             size="icon-xs"
             aria-label={`Delete chat: ${thread.title}`}
-            className="text-muted-foreground"
+            className="text-muted-foreground hover:bg-foreground/10"
           />
         }
       >
@@ -108,10 +108,7 @@ export function ThreadSidebar() {
 
   return (
     <nav aria-label="Chats" className="flex flex-col gap-4 text-sm">
-      <Link
-        href="/"
-        className="rounded-lg border px-3 py-2 text-center font-medium hover:bg-muted"
-      >
+      <Link href="/" className={buttonVariants({ variant: "outline" })}>
         New chat
       </Link>
       {loadFailed && (
@@ -125,20 +122,20 @@ export function ThreadSidebar() {
         </p>
       )}
       {threads && threads.length > 0 && (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-0.5">
           {threads.map((thread) => {
             const href = `/threads/${thread.id}`;
             const isOpen = pathname === href;
             return (
               <li
                 key={thread.id}
-                className="flex items-center gap-1 rounded-lg pr-1 hover:bg-muted has-aria-[current=page]:bg-muted has-aria-[current=page]:font-medium"
+                className="flex items-center gap-1 rounded-md pr-1.5 transition-colors hover:bg-muted has-aria-[current=page]:bg-sidebar-accent has-aria-[current=page]:font-semibold has-aria-[current=page]:text-sidebar-accent-foreground"
               >
                 <Link
                   href={href}
                   title={thread.title}
                   aria-current={isOpen ? "page" : undefined}
-                  className="min-w-0 flex-1 truncate px-3 py-2"
+                  className="min-w-0 flex-1 truncate rounded-md px-3 py-2"
                 >
                   {thread.title}
                 </Link>

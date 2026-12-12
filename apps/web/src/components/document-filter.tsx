@@ -30,17 +30,17 @@ export function DocumentFilter({
           </Button>
         </p>
       )}
-      <div className="flex max-h-24 flex-wrap gap-2 overflow-y-auto p-0.5">
+      <div className="-m-1 flex max-h-24 flex-wrap gap-2 overflow-y-auto p-1">
         {documents.map(({ id, name }) => {
           const isChosen = chosenIds.includes(id);
           return (
             <Button
               key={id}
               size="sm"
-              variant={isChosen ? "default" : "outline"}
+              variant="outline"
               aria-pressed={isChosen}
               title={name}
-              className="max-w-60 rounded-full"
+              className="max-w-60 aria-pressed:border-accent-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground"
               onClick={() =>
                 onChange(
                   isChosen
@@ -71,7 +71,7 @@ export function SavedDocumentFilter({
     <div className="flex max-h-24 flex-wrap items-center gap-2 overflow-y-auto text-sm">
       <span className="text-muted-foreground">Searching only</span>
       {chosen.map(({ id, name }) => (
-        <Badge key={id} variant="secondary" title={name} className="max-w-60">
+        <Badge key={id} variant="accent" title={name} className="max-w-60">
           <span className="truncate">{name}</span>
         </Badge>
       ))}

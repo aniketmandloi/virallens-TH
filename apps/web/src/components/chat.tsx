@@ -44,7 +44,7 @@ function Question({ text, ref }: { text: string; ref: Ref<HTMLDivElement> }) {
   return (
     <div
       ref={ref}
-      className="max-w-[80%] scroll-mt-6 self-end rounded-xl bg-primary px-4 py-2 break-words whitespace-pre-line text-primary-foreground"
+      className="max-w-[80%] scroll-mt-6 self-end rounded-2xl rounded-br-sm bg-muted px-4 py-2.5 break-words whitespace-pre-line"
     >
       {text}
     </div>
@@ -117,7 +117,7 @@ export function Chat({
       )}
 
       <form
-        className="sticky bottom-0 mt-auto flex flex-col gap-2 bg-background pt-2 pb-6"
+        className="sticky bottom-0 -mx-2 mt-auto flex flex-col gap-3 bg-card px-2 pt-3 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-6 before:bg-linear-to-t before:from-card before:to-transparent sm:pb-6"
         onSubmit={(event) => {
           event.preventDefault();
           void ask();
