@@ -10,8 +10,10 @@ export default defineConfig({
       COMMIT_SHA: "test-commit",
       LLM_API_KEY: "only-for-tests",
       LLM_BASE_URL: "http://models.test",
+      MODEL_ANSWER: "answer-model",
       // Better Auth skips its origin check when either of these says "test".
       NODE_ENV: "production",
+      RETRIEVAL_MIN_SCORE: "0.3",
       TEST: "",
       WEB_ORIGIN: "http://web.test",
     },
