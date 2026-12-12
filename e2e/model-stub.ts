@@ -35,6 +35,13 @@ function reply(prompt: string) {
   return best?.sharedWords ? `${best.text} [${best.number}]` : "NOT_FOUND";
 }
 
+// Adds the previous question's words, which a follow-up such as "and is that all?" leaves out.
+function rewrite(prompt: string) {
+  const [conversation, question] = prompt.split("\n\nLast question: ");
+  const previous = [...conversation.matchAll(/^User: (.*)$/gm)].at(-1)?.[1];
+  return /^and\b/i.test(question) ? `${question} ${previous}` : question;
+}
+
 async function answer(request: IncomingMessage) {
   if (request.url === "/v1/embeddings") {
     const { input }: { input: string[] } = JSON.parse(await readText(request));
@@ -48,8 +55,13 @@ async function answer(request: IncomingMessage) {
     };
   }
   if (request.url === "/v1/chat/completions") {
-    const { messages }: { messages: { role: string; content: string }[] } =
-      JSON.parse(await readText(request));
+    const {
+      model,
+      messages,
+    }: { model: string; messages: { content: string }[] } = JSON.parse(
+      await readText(request),
+    );
+    const prompt = messages.at(-1)?.content ?? "";
     return {
       object: "chat.completion",
       choices: [
@@ -58,7 +70,10 @@ async function answer(request: IncomingMessage) {
           finish_reason: "stop",
           message: {
             role: "assistant",
-            content: reply(messages.at(-1)?.content ?? ""),
+            content:
+              model === process.env.MODEL_REWRITE
+                ? rewrite(prompt)
+                : reply(prompt),
           },
         },
       ],
