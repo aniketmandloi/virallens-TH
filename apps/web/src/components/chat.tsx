@@ -12,19 +12,25 @@ import { Reply, type Message } from "@/components/reply";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
-export type Thread = { id: string; title: string; messages: Message[] };
+export type Thread = {
+  id: string;
+  title: string;
+  documentFilter: string[] | null;
+  messages: Message[];
+};
 
 const unexpectedError = "Could not answer the question. Try again.";
 
 async function postQuestion(
   endpoint: string,
   question: string,
+  documentIds?: string[],
 ): Promise<{ turn?: Thread; error?: string }> {
   try {
     const response = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, documentIds }),
     });
     if (response.ok) return { turn: await response.json() };
     if (response.status >= 500) return { error: unexpectedError };
@@ -49,12 +55,16 @@ function Question({ text, ref }: { text: string; ref: Ref<HTMLDivElement> }) {
 export function Chat({
   messages,
   endpoint,
+  documentIds,
   onAnswered,
+  filter,
   children,
 }: {
   messages: Message[];
   endpoint: string;
+  documentIds?: string[];
   onAnswered: (turn: Thread) => void;
+  filter?: ReactNode;
   children?: ReactNode;
 }) {
   const [draft, setDraft] = useState("");
@@ -73,7 +83,7 @@ export function Chat({
     setDraft("");
     setError(null);
     setPendingQuestion(question);
-    const { turn, error } = await postQuestion(endpoint, question);
+    const { turn, error } = await postQuestion(endpoint, question, documentIds);
     if (!turn) {
       setError(error ?? unexpectedError);
       setDraft(question);
@@ -118,6 +128,7 @@ export function Chat({
             {error}
           </p>
         )}
+        {filter}
         <div className="flex items-end gap-2">
           <Textarea
             aria-label="Question"

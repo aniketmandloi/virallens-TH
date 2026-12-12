@@ -4,28 +4,43 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Chat } from "@/components/chat";
+import { DocumentFilter } from "@/components/document-filter";
 import { fetchDocuments } from "@/components/document-library";
 
 const heading = (
   <h1 className="text-2xl font-semibold">Chat with your documents</h1>
 );
 
-export function NewChat() {
+export function NewChat({
+  preselectedDocumentId,
+}: {
+  preselectedDocumentId?: string;
+}) {
   const router = useRouter();
-  const [canAsk, setCanAsk] = useState<boolean | null>(null);
+  const preselectedIds = preselectedDocumentId ? [preselectedDocumentId] : [];
+  const [chosenIds, setChosenIds] = useState(preselectedIds);
+  const [documents, setDocuments] =
+    useState<Awaited<ReturnType<typeof fetchDocuments>>>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
-    void fetchDocuments().then((documents) =>
-      // When the list can't be loaded, asking still works or explains why not.
-      setCanAsk(documents?.some(({ status }) => status === "ready") ?? true),
-    );
+    void fetchDocuments().then((list) => {
+      setLoadFailed(!list);
+      if (list) setDocuments(list);
+    });
   }, []);
 
-  if (!canAsk) {
+  const readyDocuments = documents?.filter(({ status }) => status === "ready");
+  if (!readyDocuments?.length) {
     return (
       <div className="m-auto flex max-w-md flex-col items-center gap-2 text-center">
         {heading}
-        {canAsk === false && (
+        {loadFailed && (
+          <p role="alert" className="text-destructive">
+            Could not load your documents. Reload the page to try again.
+          </p>
+        )}
+        {readyDocuments && (
           <>
             <p className="text-muted-foreground">
               Upload a document first. You can ask questions as soon as it is
@@ -47,7 +62,18 @@ export function NewChat() {
     <Chat
       messages={[]}
       endpoint="/api/threads"
-      onAnswered={({ id }) => router.push(`/threads/${id}`)}
+      documentIds={chosenIds.length > 0 ? chosenIds : undefined}
+      onAnswered={({ id }) => {
+        setChosenIds(preselectedIds);
+        router.push(`/threads/${id}`);
+      }}
+      filter={
+        <DocumentFilter
+          documents={readyDocuments}
+          chosenIds={chosenIds}
+          onChange={setChosenIds}
+        />
+      }
     >
       <div className="m-auto flex max-w-md flex-col items-center gap-2 text-center">
         {heading}
