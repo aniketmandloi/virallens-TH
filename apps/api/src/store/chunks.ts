@@ -42,6 +42,9 @@ export type Passage = Section & {
   mimeType: string;
 };
 
+// The ids of the only documents to search. Null means all of them, and an empty list none.
+export type DocumentFilter = string[] | null;
+
 const maxPassages = 20;
 
 const passageColumns = `c."id" AS "chunkId", c."document_id" AS "documentId",
@@ -53,26 +56,36 @@ const currentChunks = `"chunk" c
   JOIN "document" d ON d."current_version_id" = c."version_id" AND d."user_id" = $1
   JOIN "document_version" v ON v."id" = c."version_id" AND v."user_id" = $1`;
 
+const isInFilter = `($3::uuid[] IS NULL OR c."document_id" = ANY($3))`;
+
 // Sorting by the computed similarity keeps Postgres off the HNSW index, which finds the closest
 // chunks of every user first and can leave this one with none.
-export async function findSimilarPassages(userId: string, embedding: number[]) {
+export async function findSimilarPassages(
+  userId: string,
+  embedding: number[],
+  documentFilter: DocumentFilter,
+) {
   const { rows } = await pool.query<Passage & { similarity: number }>(
     `SELECT ${passageColumns}, 1 - (c."embedding" <=> $2::vector) AS "similarity"
      FROM ${currentChunks}
-     WHERE c."user_id" = $1
+     WHERE c."user_id" = $1 AND ${isInFilter}
      ORDER BY "similarity" DESC LIMIT ${maxPassages}`,
-    [userId, JSON.stringify(embedding)],
+    [userId, JSON.stringify(embedding), documentFilter],
   );
   return rows.map(({ similarity, ...passage }) => ({ similarity, passage }));
 }
 
-export async function findMatchingPassages(userId: string, question: string) {
+export async function findMatchingPassages(
+  userId: string,
+  question: string,
+  documentFilter: DocumentFilter,
+) {
   const { rows } = await pool.query<Passage>(
     `SELECT ${passageColumns}
      FROM ${currentChunks}, websearch_to_tsquery('english', $2) "query"
-     WHERE c."user_id" = $1 AND c."tsv" @@ "query"
+     WHERE c."user_id" = $1 AND ${isInFilter} AND c."tsv" @@ "query"
      ORDER BY ts_rank_cd(c."tsv", "query") DESC LIMIT ${maxPassages}`,
-    [userId, question],
+    [userId, question, documentFilter],
   );
   return rows;
 }

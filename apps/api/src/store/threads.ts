@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { Citation } from "../citations.ts";
 import { pool } from "../database.ts";
+import type { DocumentFilter } from "./chunks.ts";
 
 export type Reply = {
   status: "answer" | "refusal";
@@ -19,13 +20,15 @@ export type Message = {
 
 const messageColumns = `"id", "role", "text", "status", "citations", "created_at" AS "createdAt"`;
 
-// Stores both messages, or neither, in the thread that `target` creates or selects.
+// Stores both messages, or neither, in the thread that `target` creates or selects. Its
+// parameters are $1 to $3, then `targetValues` from $7.
 async function saveTurn(
   target: string,
   userId: string,
   threadId: string,
   question: string,
   reply: Reply,
+  ...targetValues: DocumentFilter[]
 ) {
   const { rows } = await pool.query<Message>(
     `WITH "target" AS (${target})
@@ -44,6 +47,7 @@ async function saveTurn(
       reply.text,
       reply.status,
       JSON.stringify(reply.citations),
+      ...targetValues,
     ],
   );
   return rows;
@@ -52,17 +56,20 @@ async function saveTurn(
 export async function createThread(
   userId: string,
   question: string,
+  documentFilter: DocumentFilter,
   reply: Reply,
 ) {
   const id = randomUUID();
   const messages = await saveTurn(
-    `INSERT INTO "thread" ("id", "user_id", "title") VALUES ($2, $1, $3) RETURNING "id"`,
+    `INSERT INTO "thread" ("id", "user_id", "title", "document_filter")
+     VALUES ($2, $1, $3, $7) RETURNING "id"`,
     userId,
     id,
     question,
     reply,
+    documentFilter,
   );
-  return { id, title: question, messages };
+  return { id, title: question, documentFilter, messages };
 }
 
 // Undefined when the thread was deleted while its question was being answered.
@@ -83,8 +90,13 @@ export async function extendThread(
 }
 
 export async function findThread(userId: string, threadId: string) {
-  const { rows } = await pool.query<{ id: string; title: string }>(
-    `SELECT "id", "title" FROM "thread" WHERE "user_id" = $1 AND "id" = $2`,
+  const { rows } = await pool.query<{
+    id: string;
+    title: string;
+    documentFilter: DocumentFilter;
+  }>(
+    `SELECT "id", "title", "document_filter" AS "documentFilter"
+     FROM "thread" WHERE "user_id" = $1 AND "id" = $2`,
     [userId, threadId],
   );
   return rows.at(0);

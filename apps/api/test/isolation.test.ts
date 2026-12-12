@@ -105,3 +105,9 @@ test("another user's thread cannot be listed, read, extended or deleted", async 
   expect((await ask(stranger, "unrelated", thread.id)).status).toBe(404);
   expect((await getThread(owner, thread.id)).body).toEqual(thread);
 });
+
+test("a thread cannot be limited to another user's document", async () => {
+  const response = await ask(stranger, "vault", undefined, [documentId]);
+
+  expect(response.status).toBe(404);
+});

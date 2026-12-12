@@ -1,5 +1,6 @@
 import { Router, type RequestHandler } from "express";
 import { answerQuestion, maxQuestionLength } from "../answering.ts";
+import { ownsDocuments } from "../store/documents.ts";
 import {
   createThread,
   deleteThread,
@@ -8,7 +9,7 @@ import {
   listMessages,
   listThreads,
 } from "../store/threads.ts";
-import { requireUuid } from "./uuid.ts";
+import { isUuid, requireUuid } from "./uuid.ts";
 
 export const threads = Router();
 
@@ -30,14 +31,38 @@ const requireQuestion: RequestHandler = (req, res, next) => {
   next();
 };
 
+const requireOwnDocuments: RequestHandler = async (req, res, next) => {
+  const documentIds: unknown = req.body.documentIds;
+  if (documentIds === undefined) {
+    res.locals.documentFilter = null;
+    next();
+    return;
+  }
+  if (!Array.isArray(documentIds) || documentIds.length === 0) {
+    res.status(400).json({ error: "Choose at least one document." });
+    return;
+  }
+  if (
+    !documentIds.every(isUuid) ||
+    !(await ownsDocuments(res.locals.userId, documentIds))
+  ) {
+    res.status(404).json({ error: "A chosen document no longer exists." });
+    return;
+  }
+  res.locals.documentFilter = documentIds;
+  next();
+};
+
 threads.get("/", async (_req, res) => {
   res.json({ threads: await listThreads(res.locals.userId) });
 });
 
-threads.post("/", requireQuestion, async (_req, res) => {
-  const { userId, question } = res.locals;
-  const reply = await answerQuestion(userId, question, []);
-  res.status(201).json(await createThread(userId, question, reply));
+threads.post("/", requireQuestion, requireOwnDocuments, async (_req, res) => {
+  const { userId, question, documentFilter } = res.locals;
+  const reply = await answerQuestion(userId, question, documentFilter, []);
+  res
+    .status(201)
+    .json(await createThread(userId, question, documentFilter, reply));
 });
 
 threads.get("/:id", async (req, res) => {
@@ -70,6 +95,7 @@ threads.post("/:id/messages", requireQuestion, async (req, res) => {
       await answerQuestion(
         userId,
         question,
+        thread.documentFilter,
         await listMessages(userId, thread.id),
       ),
     ));

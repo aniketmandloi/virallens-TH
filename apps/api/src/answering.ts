@@ -3,7 +3,11 @@ import { logger } from "./logging.ts";
 import { completeChat, embedTexts } from "./models.ts";
 import { buildAnswerPrompt, buildRewritePrompt } from "./prompt.ts";
 import { fuseRankings } from "./ranking.ts";
-import { findMatchingPassages, findSimilarPassages } from "./store/chunks.ts";
+import {
+  findMatchingPassages,
+  findSimilarPassages,
+  type DocumentFilter,
+} from "./store/chunks.ts";
 import type { Message, Reply } from "./store/threads.ts";
 
 export const maxQuestionLength = 2000;
@@ -33,14 +37,15 @@ async function makeStandalone(question: string, earlierMessages: Message[]) {
 export async function answerQuestion(
   userId: string,
   askedQuestion: string,
+  documentFilter: DocumentFilter,
   earlierMessages: Message[],
 ): Promise<Reply> {
   const startedAt = performance.now();
   const question = await makeStandalone(askedQuestion, earlierMessages);
   const [embedding] = await embedTexts([question]);
   const [similar, matching] = await Promise.all([
-    findSimilarPassages(userId, embedding),
-    findMatchingPassages(userId, question),
+    findSimilarPassages(userId, embedding, documentFilter),
+    findMatchingPassages(userId, question, documentFilter),
   ]);
   const passages = fuseRankings([
     similar.map(({ passage }) => passage),
