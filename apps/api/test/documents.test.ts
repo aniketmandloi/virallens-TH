@@ -98,6 +98,29 @@ test("a partly scanned PDF is Ready and lists the pages it can't search", async 
   ]);
 });
 
+test("a version whose processing died is Failed once it can no longer finish", async () => {
+  const { cookie } = await signUp();
+  const stalledId = randomUUID();
+  const recentId = randomUUID();
+  await requestToken(cookie, { versionId: stalledId });
+  await requestToken(cookie, { versionId: recentId });
+  await pool.query(
+    `UPDATE "document_version" SET "created_at" = now() - interval '16 minutes'
+     WHERE "id" = $1`,
+    [stalledId],
+  );
+
+  expect(await listDocuments(cookie)).toMatchObject([
+    { versionId: recentId, status: "processing" },
+    {
+      versionId: stalledId,
+      status: "failed",
+      failureReason:
+        "Something went wrong while processing this file. Upload it again.",
+    },
+  ]);
+});
+
 test.each([
   ["setup.exe", 100, "Only PDF, DOCX, TXT and Markdown files are supported."],
   ["large.md", 20 * megabyte + 1, "Files can be at most 20 MB."],
