@@ -1,0 +1,149 @@
+import { Badge } from "@/components/ui/badge";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+
+type Citation = {
+  marker: number;
+  chunkId: string;
+  documentName: string;
+  version: number;
+  pageIndex: number | null;
+  pageLabel: string | null;
+  heading: string | null;
+  snippet: string;
+  text: string;
+};
+
+export type Message = {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  status: "answer" | "refusal" | "removed" | null;
+  citations: Citation[];
+};
+
+function describePage({ pageIndex, pageLabel }: Citation) {
+  if (!pageIndex) return null;
+  return pageLabel && pageLabel !== String(pageIndex)
+    ? `Page ${pageIndex} (printed as ${pageLabel})`
+    : `Page ${pageIndex}`;
+}
+
+function SourceCard({
+  citation,
+  id,
+  isCited,
+}: {
+  citation: Citation;
+  id: string;
+  isCited: boolean;
+}) {
+  const origin = [`Version ${citation.version}`, describePage(citation)]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <Sheet>
+      <SheetTrigger
+        id={id}
+        className="flex scroll-my-32 flex-col gap-2 rounded-xl border bg-card p-4 text-left text-sm transition-colors outline-none hover:bg-muted/50 focus:border-ring focus:ring-3 focus:ring-ring/50"
+      >
+        <span className="flex items-start gap-2">
+          {isCited && <Badge variant="secondary">{citation.marker}</Badge>}
+          <span className="font-medium break-all">{citation.documentName}</span>
+        </span>
+        <span className="text-xs text-muted-foreground">{origin}</span>
+        <span className="line-clamp-6 break-words whitespace-pre-line text-muted-foreground">
+          {citation.snippet}
+        </span>
+      </SheetTrigger>
+      <SheetContent>
+        <SheetHeader className="pr-20">
+          <SheetTitle className="break-all">{citation.documentName}</SheetTitle>
+          <SheetDescription>{origin}</SheetDescription>
+        </SheetHeader>
+        <div className="flex flex-col gap-2 overflow-y-auto px-4 pb-6 leading-relaxed">
+          {citation.heading && (
+            <p className="font-medium">{citation.heading}</p>
+          )}
+          <p className="break-words whitespace-pre-wrap">{citation.text}</p>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+// Shows each [n] as a button that moves to the source card it names.
+function CitedText({
+  text,
+  toCardId,
+}: {
+  text: string;
+  toCardId: (marker: string) => string;
+}) {
+  return text.split(/\[(\d+)\]/).map((part, index) =>
+    index % 2 === 0 ? (
+      part
+    ) : (
+      <button
+        key={index}
+        type="button"
+        aria-label={`Source ${part}`}
+        className="mx-0.5 cursor-pointer rounded bg-muted px-1 text-xs font-medium hover:bg-primary hover:text-primary-foreground"
+        onClick={() => {
+          const card = document.getElementById(toCardId(part));
+          card?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          card?.focus({ preventScroll: true });
+        }}
+      >
+        {part}
+      </button>
+    ),
+  );
+}
+
+export function Reply({ message }: { message: Message }) {
+  const { id, text, status, citations } = message;
+  const isAnswer = status === "answer";
+  const toCardId = (marker: number | string) => `${id}-source-${marker}`;
+
+  return (
+    <div className="flex flex-col gap-4">
+      {isAnswer ? (
+        <p className="leading-7 break-words whitespace-pre-line">
+          <CitedText text={text} toCardId={toCardId} />
+        </p>
+      ) : (
+        <p className="rounded-xl border border-dashed bg-muted/50 p-4 font-medium">
+          {status === "removed"
+            ? "This answer was removed because its source was deleted."
+            : text}
+        </p>
+      )}
+      {status !== "removed" && citations.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-sm text-muted-foreground">
+            {isAnswer
+              ? "Sources"
+              : "Closest passages we checked. These are not an answer."}
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {citations.map((citation) => (
+              <SourceCard
+                key={citation.chunkId}
+                id={toCardId(citation.marker)}
+                citation={citation}
+                isCited={isAnswer}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
