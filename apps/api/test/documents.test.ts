@@ -180,6 +180,13 @@ test.each([
     "Only PDF, DOCX, TXT and Markdown files are supported.",
   ],
   [
+    "a ZIP with a word folder but no Word document",
+    async () =>
+      vi.mocked(readFile).mockResolvedValue(await readFixture("notes.zip")),
+    204,
+    "Only PDF, DOCX, TXT and Markdown files are supported.",
+  ],
+  [
     "a scanned PDF",
     () =>
       vi
